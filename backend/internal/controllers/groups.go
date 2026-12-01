@@ -3,6 +3,9 @@ package controllers
 import (
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
+	"errors"
+	"fmt"
+	"time"
 	"backend/internal/models"
 )
 
@@ -17,20 +20,25 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 
 	c.RegisterRoutes(rgroup)
 	
-	c.ListFilter = map[string]controllers.FilterRule{
-		"view_id": {Column: "groups.view_id", Op: controllers.OpEq},
+	c.ListFilter = map[string]FilterRule{
+		"view_id": {Column: "groups.view_id", Op: "=="},
 	}
+
 	c.BeforeCreate = func(ctx *gin.Context, grp *models.Group) error {
 		uid, err := c.CurrentUserID(ctx)
-		if err != nil || uid == uuid.Nil {
-			return errors.New("не авторизован")
+		if err != nil {
+			return err
 		}
 
 		var view models.View
 		if err := db.First(&view, "id = ?", grp.ViewID).Error; err != nil {
 			return errors.New("доска не найдена")
 		}
-		if view.OwnerID == nil || *view.OwnerID != uid {
+		fmt.Println(view.CreatedByID)
+		fmt.Println(uid)
+		time.Sleep(10 * time.Second)
+
+		if view.CreatedByID == nil || *view.CreatedByID != uid {
 			return errors.New("нет доступа к этой доске")
 		}
 

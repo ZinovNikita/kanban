@@ -115,7 +115,7 @@ func (b *BaseController[T]) CurrentUserID(c *gin.Context) (uuid.UUID, error) {
 }
 
 func (b *BaseController[T]) List(c *gin.Context) {
-	uid, err := b.CurrentUserID(c)
+	_, err := b.CurrentUserID(c)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
@@ -165,7 +165,7 @@ func (b *BaseController[T]) List(c *gin.Context) {
 }
 
 func (b *BaseController[T]) Get(c *gin.Context) {
-	uid, err := b.CurrentUserID(c)
+	_, err := b.CurrentUserID(c)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return

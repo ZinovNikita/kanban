@@ -13,7 +13,7 @@ const RouterLink = resolveComponent('RouterLink')
 interface ViewItem {
   id: string
   name: string
-  owner_id: string | null
+  created_by_id: string | null
   created_at: string
 }
 
@@ -91,7 +91,7 @@ async function create() {
   }
   creating.value = true
   try {
-    await api<ViewItem>('/views?owner_id='+auth.user?.id, {
+    await api<ViewItem>('/views?created_by_id='+auth.user?.id, {
       method: 'POST',
       body: JSON.stringify({ name: newName.value.trim() }),
     })
@@ -107,31 +107,29 @@ async function create() {
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto px-4 py-8">
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-2xl font-semibold">Доски</h1>
-      <UButton @click="isCreateOpen = true">Создать</UButton>
-    </div>
-
-    <UAlert v-if="serverError" color="error" variant="soft" :title="serverError" class="mb-4" />
-    <p v-else-if="!loading && items.length === 0" class="text-muted">
-      Пока нет ни одной доски. Создайте первое!
-    </p>
-
-    <UTable :columns="columns" :data="items" :loading="loading">
-      <template #empty>Нет досок</template>
-    </UTable>
-
-    <UModal v-model:open="isCreateOpen" title="Создать доску">
-      <template #body>
-        <UFormField label="Название" :error="createError">
-          <UInput v-model="newName" placeholder="Мои задачи" class="w-full" @keydown.enter="create" />
-        </UFormField>
-      </template>
-      <template #footer>
-        <UButton variant="ghost" @click="isCreateOpen = false">Отмена</UButton>
-        <UButton :loading="creating" @click="create">Создать</UButton>
-      </template>
-    </UModal>
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-semibold">Доски</h1>
+    <UButton @click="isCreateOpen = true">Создать</UButton>
   </div>
+
+  <UAlert v-if="serverError" color="error" variant="soft" :title="serverError" class="mb-4" />
+  <p v-else-if="!loading && items.length === 0" class="text-muted">
+    Пока нет ни одной доски. Создайте первое!
+  </p>
+
+  <UTable :columns="columns" :data="items" :loading="loading">
+    <template #empty>Нет досок</template>
+  </UTable>
+
+  <UModal v-model:open="isCreateOpen" title="Создать доску">
+    <template #body>
+      <UFormField label="Название" :error="createError">
+        <UInput v-model="newName" placeholder="Мои задачи" class="w-full" @keydown.enter="create" />
+      </UFormField>
+    </template>
+    <template #footer>
+      <UButton variant="ghost" @click="isCreateOpen = false">Отмена</UButton>
+      <UButton :loading="creating" @click="create">Создать</UButton>
+    </template>
+  </UModal>
 </template>

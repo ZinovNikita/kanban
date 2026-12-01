@@ -74,13 +74,18 @@ defineExpose({ reload: load })
 </script>
 
 <template>
-  <UCard class="w-72 shrink-0">
+  <UCard class="w-72 shrink-0 m-2" :ui="{body: 'sm:px-4 sm:py-2 px-4 py-2'}">
     <template #header>
       <div class="flex items-center justify-between gap-2">
-        <h2 class="font-medium truncate">{{ group.name }}</h2>
-        <div class="flex items-center gap-1 shrink-0">
+        <div class="flex items-start gap-1 shrink-0">
+          <h2 class="font-medium truncate">{{ group.name }}</h2>
+          <UButton icon="i-lucide-pencil" size="xs" variant="ghost"
+            @click="editOpen = true" />
+        </div>
+        <div class="flex items-end gap-1 shrink-0">
           <UBadge color="neutral" variant="soft">{{ total }}</UBadge>
-          <UButton icon="i-lucide-pencil" size="xs" variant="ghost" @click="editOpen = true" />
+          <UButton icon="i-lucide-clipboard-plus" size="xs" variant="ghost"
+            @click="addOpen = true" />
         </div>
       </div>
     </template>
@@ -91,22 +96,15 @@ defineExpose({ reload: load })
       <USkeleton class="h-16 w-full" />
       <USkeleton class="h-16 w-full" />
     </div>
-
-    <div v-else-if="tasks.length" class="space-y-2">
-      <UCard v-for="task in tasks" :key="task.id" variant="subtle" class="cursor-pointer">
+    <UScrollArea v-else-if="tasks.length" orientation="vertical" class="w-full h-full" :ui="{viewport: 'h-full'}">
+      <UCard v-for="task in tasks" :key="task.id" variant="subtle" class="cursor-pointer my-2" :ui="{body: 'sm:p-2 p-2'}">
         <p class="text-sm font-medium">{{ task.title }}</p>
         <p v-if="task.deadline" class="text-xs text-muted mt-1">
           до {{ new Date(task.deadline).toLocaleDateString('ru-RU') }}
         </p>
       </UCard>
-    </div>
-
+    </UScrollArea>
     <p v-else class="text-sm text-muted">Задач пока нет</p>
-    <template #footer>
-      <UButton block variant="outline" @click="addOpen = true">
-        + Добавить карточку
-      </UButton>
-    </template>
   </UCard>
 
   <UModal v-model:open="editOpen" title="Переименовать колонку">

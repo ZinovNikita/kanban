@@ -13,10 +13,16 @@ onMounted(() => {
 <template>
   <UApp>
     <AppHeader />
-    <UMain>
+    <UMain :ui="{ base: 'main-h p-5' }">
       <router-view />
     </UMain>
   </UApp>
 </template>
 
-<style scoped></style>
+<style scoped>
+.main-h {
+  min-height: calc(100vh - 84px);
+  max-height: calc(100vh - 84px);
+  height: calc(100vh - 84px);
+}
+</style>

@@ -19,7 +19,7 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 	
 	c.ListFilter = map[string]FilterRule{
 		"name":     {Column: "views.name", Op: "like"},
-		"owner_id": {Column: "views.owner_id", Op: "=="},
+		"created_by_id": {Column: "views.created_by_id", Op: "=="},
 	}
 
 	return c

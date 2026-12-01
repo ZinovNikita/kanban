@@ -7,7 +7,7 @@ import Group from '../groups/Group.vue'
 interface ViewItem {
   id: string
   name: string
-  owner_id: string | null
+  created_by_id: string | null
   created_at: string
 }
 
@@ -82,44 +82,36 @@ async function addGroup() {
 </script>
 
 <template>
-  <div class="flex flex-col h-screen p-4 gap-4 min-h-0">
-    <div class="flex items-center justify-between">
-      <h1 class="text-xl font-semibold">{{view?.name}}</h1>
-    </div>
-
-    <p v-if="serverError" class="text-sm text-red-500">{{ serverError }}</p>
-
-    <UScrollArea orientation="horizontal" class="flex-1 min-h-0">
-      <div class="flex gap-4 p-1 w-max h-full">
-        <Group
-          v-for="col in groups"
-          :key="col.id"
-          class="w-72 shrink-0 rounded-lg border bg-default p-3"
-          :group="col"
-        />
-        <UCard class="w-72 shrink-0">
-          <UButton block variant="outline" @click="addOpen = true">
-            + Добавить колонку
-          </UButton>
-        </UCard>
-      </div>
-    </UScrollArea>
-
-    <UModal v-model:open="addOpen" title="Новая колонка">
-      <template #body>
-        <UInput
-          v-model="newName"
-          placeholder="Название колонки"
-          class="w-full"
-          @keydown.enter="addGroup"
-        />
-      </template>
-      <template #footer>
-        <UButton variant="ghost" @click="addOpen = false">Отмена</UButton>
-        <UButton :loading="saving" :disabled="!newName.trim()" @click="addGroup">
-          Создать
-        </UButton>
-      </template>
-    </UModal>
+  <div class="flex items-center justify-between">
+    <h1 class="text-xl font-semibold">{{view?.name}}</h1>
   </div>
+
+  <p v-if="serverError" class="text-sm text-red-500">{{ serverError }}</p>
+
+  <UScrollArea orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
+    <Group v-for="col in groups" :group="col" :key="col.id"/>
+    <div class="w-72 shrink-0 m-2">
+      <UButton size="xl" icon="i-lucide-plus" block variant="outline"
+        @click="addOpen = true">
+        Добавить колонку
+      </UButton>
+    </div>
+  </UScrollArea>
+
+  <UModal v-model:open="addOpen" title="Новая колонка">
+    <template #body>
+      <UInput
+        v-model="newName"
+        placeholder="Название колонки"
+        class="w-full"
+        @keydown.enter="addGroup"
+      />
+    </template>
+    <template #footer>
+      <UButton variant="ghost" @click="addOpen = false">Отмена</UButton>
+      <UButton :loading="saving" :disabled="!newName.trim()" @click="addGroup">
+        Создать
+      </UButton>
+    </template>
+  </UModal>
 </template>
