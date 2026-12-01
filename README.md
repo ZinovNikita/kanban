@@ -63,7 +63,7 @@ kanban/
 ├── backend/            # Go: API-сервер (Gin + GORM)
 │   ├── internal/
 │   │   ├── controllers/   # BaseController[T] и контроллеры сущностей
-│   │   ├── middleware/    # аутентификация по сессионной куке
+│   │   ├── database/    # аутентификация по сессионной куке
 │   │   ├── models/        # модели GORM
 │   │   └── ...
 │   └── main.go
@@ -86,8 +86,8 @@ kanban/
 docker compose up --build
 ```
 
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:8080
+- Frontend: http://localhost:8080
+- Backend API: http://localhost:8080/api/
 
 ### Backend отдельно
 
@@ -115,8 +115,6 @@ npm run dev
 | GET | `/api/views/:id` | доска по id |
 | PATCH | `/api/views/:id` | редактирование доски |
 | DELETE | `/api/views/:id` | удаление доски |
-
-Список поддерживает query-параметры: `page`, `limit`, `sort`, `order` и фильтры по белому списку (`name`, `owner_id` и др.), в том числе массивы значений — `?owner_id=<id1>&owner_id=<id2>`.
 
 ## Тестирование
 
