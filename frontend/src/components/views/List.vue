@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import { ref, onMounted, h, resolveComponent } from 'vue'
+import type { TableColumn } from '@nuxt/ui'
+import { api } from '@/api/client'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+
+const RouterLink = resolveComponent('RouterLink')
+
+interface ViewItem {
+  id: string
+  name: string
+  owner_id: string | null
+  created_at: string
+}
+
+const columns: TableColumn<ViewItem>[] = [
+  {
+    accessorKey: 'name',
+    header: 'Название',
+    cell: ({ row }) => {
+      return h(RouterLink, {
+        to: `/views/${row.original.id}`,
+        class: 'font-medium text-highlighted hover:underline'
+      }, () => row.original.name)
+    }
+  },
+  {
+    accessorKey: 'created_at',
+    header: 'Дата создания',
+    cell: ({ row }) => {
+      return h('span', {}, formatDate(row.original.created_at))
+    }
+  }
+]
+
+const formatDate = (isoString: string): string => {
+  try {
+    const date = new Date(isoString)
+    if (isNaN(date.getTime())) return '-'
+    return date.toLocaleDateString()
+  } catch (e) {
+    return '-'
+  }
+}
+
+const items = ref<ViewItem[]>([])
+const loading = ref(false)
+const serverError = ref('')
+
+// создание
+const isCreateOpen = ref(false)
+const newName = ref('')
+const createError = ref('')
+const creating = ref(false)
+
+async function load() {
+  loading.value = true
+  serverError.value = ''
+  try {
+    items.value = await api<ViewItem[]>('/views')
+  } catch (e) {
+    serverError.value = (e as Error).message
+  } finally {
+    loading.value = false
+  }
+}
+
+async function create() {
+  createError.value = ''
+  if (!newName.value.trim()) {
+    createError.value = 'Введите название'
+    return
+  }
+  creating.value = true
+  try {
+    await api<ViewItem>('/views?owner_id='+auth.user.id, {
+      method: 'POST',
+      body: JSON.stringify({ name: newName.value.trim() }),
+    })
+    newName.value = ''
+    isCreateOpen.value = false
+    await load()
+  } catch (e) {
+    createError.value = (e as Error).message
+  } finally {
+    creating.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<template>
+  <div class="max-w-6xl mx-auto px-4 py-8">
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="text-2xl font-semibold">Доски</h1>
+      <UButton @click="isCreateOpen = true">Создать</UButton>
+    </div>
+
+    <UAlert v-if="serverError" color="error" variant="soft" :title="serverError" class="mb-4" />
+    <p v-else-if="!loading && items.length === 0" class="text-muted">
+      Пока нет ни одной доски. Создайте первое!
+    </p>
+
+    <UTable :columns="columns" :data="items" :loading="loading">
+      <template #empty>Нет досок</template>
+    </UTable>
+
+    <UModal v-model:open="isCreateOpen" title="Создать доску">
+      <template #body>
+        <UFormField label="Название" :error="createError">
+          <UInput v-model="newName" placeholder="Мои задачи" class="w-full" @keydown.enter="create" />
+        </UFormField>
+      </template>
+      <template #footer>
+        <UButton variant="ghost" @click="isCreateOpen = false">Отмена</UButton>
+        <UButton :loading="creating" @click="create">Создать</UButton>
+      </template>
+    </UModal>
+  </div>
+</template>

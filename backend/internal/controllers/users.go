@@ -1,0 +1,138 @@
+package controllers
+
+import (
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
+
+	"backend/internal/models"
+)
+
+type UserController struct {
+	BaseController[models.User]
+}
+
+func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
+	c := &UserController{
+		BaseController: *NewController[models.User](db),
+	}
+	rgroup.POST("", c.Register)
+	rgroup.POST("/login", c.Login)
+	rgroup.POST("/logout", c.Logout)
+	rgroup.GET("/me", c.Me)
+	return c
+}
+
+func (c *UserController) Register(ctx *gin.Context) {
+  var req struct {
+    Name     string `json:"name" binding:"required"`
+    Email    string `json:"email" binding:"required,email"`
+    Password string `json:"password" binding:"required"`
+  }
+
+  if err := ctx.ShouldBindJSON(&req); err != nil {
+    ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+    return
+  }
+
+  hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+  if err != nil {
+    ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+    return
+  }
+
+  user := models.User{
+    Name: req.Name,
+    Email: req.Email,
+    Password: string(hash),
+  }
+
+  if err := c.DB.Create(&user).Error; err != nil {
+    ctx.JSON(http.StatusConflict, gin.H{"error": "логин или email уже заняты"})
+    return
+  }
+
+  ctx.JSON(http.StatusCreated, gin.H{"user": user})
+}
+
+func (c *UserController) Login(ctx *gin.Context) {
+	var req struct {
+		Login    string `json:"login" binding:"required"` // username или email
+		Password string `json:"password" binding:"required"`
+	}
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	var user models.User
+	if err := c.DB.Where("name = ? OR email = ?", req.Login, req.Login).First(&user).Error; err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "неверный логин или пароль"})
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(req.Password)); err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "неверный логин или пароль"})
+		return
+	}
+
+	session := models.Session{
+		UserID:    user.ID,
+		ExpiresAt: time.Now().Add(sessionTTL),
+	}
+
+	if err := c.DB.Create(&session).Error; err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// HttpOnly=true — JS не видит куку (защита от XSS)
+	// Secure=false — для локальной разработки; на проде поставить true
+	ctx.SetCookie(sessionCookieName, session.ID.String(), int(sessionTTL.Seconds()), "/", "", false, true)
+
+	ctx.JSON(http.StatusOK, gin.H{"user": user})
+}
+
+func (c *UserController) Me(ctx *gin.Context) {
+	raw, err := ctx.Cookie(sessionCookieName)
+	if err != nil || raw == "" {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
+		return
+	}
+	id, err := uuid.Parse(raw)
+	if err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
+		return
+	}
+
+	var session models.Session
+	if err := c.DB.First(&session, "id = ? AND expires_at > ?", id, time.Now()).Error; err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "сессия истекла"})
+		return
+	}
+
+	var user models.User
+	if err := c.DB.First(&user, "id = ?", session.UserID).Error; err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"user": user})
+}
+
+func (c *UserController) Logout(ctx *gin.Context) {
+	raw, _ := ctx.Cookie(sessionCookieName)
+	if raw != "" {
+		if id, err := uuid.Parse(raw); err == nil {
+			c.DB.Delete(&models.Session{}, "id = ?", id)
+		}
+	}
+
+	ctx.SetCookie(sessionCookieName, "", -1, "/", "", false, true)
+	ctx.JSON(http.StatusOK, gin.H{"logged_out": true})
+}
+

@@ -1,0 +1,28 @@
+# Go
+/bin/
+/pkg/
+go.sum
+*.test
+
+# Node.js / Vite / Nuxt
+node_modules/
+.npm/
+dist/
+.output/
+.nuxt/
+coverage/
+*.log
+
+# Docker
+docker-compose.override.yml
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
