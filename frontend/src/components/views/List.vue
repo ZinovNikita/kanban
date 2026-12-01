@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref, onMounted, h, resolveComponent } from 'vue'
 import type { TableColumn } from '@nuxt/ui'
-import { api } from '@/api/client'
 import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
+import { api } from '@/api/client'
 
+const router = useRouter()
 const auth = useAuthStore()
 
 const RouterLink = resolveComponent('RouterLink')
@@ -15,15 +17,29 @@ interface ViewItem {
   created_at: string
 }
 
+const items = ref<ViewItem[]>([])
+const loading = ref(false)
+const serverError = ref('')
+
+const isCreateOpen = ref(false)
+const newName = ref('')
+const createError = ref('')
+const creating = ref(false)
+
 const columns: TableColumn<ViewItem>[] = [
   {
     accessorKey: 'name',
     header: 'Название',
     cell: ({ row }) => {
-      return h(RouterLink, {
-        to: `/views/${row.original.id}`,
-        class: 'font-medium text-highlighted hover:underline'
-      }, () => row.original.name)
+      const view = row.original
+      return h('a', {
+        href: `/views/${view.id}`,
+        class: 'font-medium text-highlighted hover:underline',
+        onClick: (e: MouseEvent) => {
+          e.preventDefault()
+          openView(view)
+        },
+      }, () => view.name)
     }
   },
   {
@@ -35,6 +51,15 @@ const columns: TableColumn<ViewItem>[] = [
   }
 ]
 
+onMounted(load)
+
+function openView(view: ViewItem) {
+  router.push({
+    path: `/views/${view.id}`,
+    state: { view: JSON.parse(JSON.stringify(view)) },
+  })
+}
+
 const formatDate = (isoString: string): string => {
   try {
     const date = new Date(isoString)
@@ -45,21 +70,12 @@ const formatDate = (isoString: string): string => {
   }
 }
 
-const items = ref<ViewItem[]>([])
-const loading = ref(false)
-const serverError = ref('')
-
-// создание
-const isCreateOpen = ref(false)
-const newName = ref('')
-const createError = ref('')
-const creating = ref(false)
-
 async function load() {
   loading.value = true
   serverError.value = ''
   try {
-    items.value = await api<ViewItem[]>('/views')
+    const resp = await api<{ items: ViewItem[] }>('/views')
+    items.value = resp.items
   } catch (e) {
     serverError.value = (e as Error).message
   } finally {
@@ -88,8 +104,6 @@ async function create() {
     creating.value = false
   }
 }
-
-onMounted(load)
 </script>
 
 <template>

@@ -25,10 +25,7 @@ const items = computed<NavigationMenuItem[]>(() => [
 </script>
 
 <template>
-  <UHeader>
-    <template #title>
-      <Logo class="h-6 w-auto" />
-    </template>
+  <UHeader title="Kanban">
     <UNavigationMenu :items="items" />
     <template #right>
       <UColorModeButton />

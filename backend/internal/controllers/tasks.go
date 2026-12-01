@@ -16,6 +16,10 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		BaseController: *NewController[models.Task](db),
 	}
 
+	c.ListFilter = map[string]controllers.FilterRule{
+		"group_id": {Column: "tasks.group_id", Op: controllers.OpEq},
+	}
+
 	c.RegisterRoutes(rgroup)
 
 	rgroup.GET("/:id/stats", c.Stats)

@@ -14,9 +14,7 @@ onMounted(() => {
   <UApp>
     <AppHeader />
     <UMain>
-      <NuxtLayout>
-        <router-view />
-      </NuxtLayout>
+      <router-view />
     </UMain>
   </UApp>
 </template>
