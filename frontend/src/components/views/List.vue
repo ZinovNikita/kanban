@@ -75,7 +75,7 @@ async function create() {
   }
   creating.value = true
   try {
-    await api<ViewItem>('/views?owner_id='+auth.user.id, {
+    await api<ViewItem>('/views?owner_id='+auth.user?.id, {
       method: 'POST',
       body: JSON.stringify({ name: newName.value.trim() }),
     })
