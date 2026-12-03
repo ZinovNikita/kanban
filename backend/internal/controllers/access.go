@@ -1,7 +1,10 @@
 package controllers
 
 import (
+	"net/http"
+	"errors"
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"backend/internal/models"
 )
@@ -12,15 +15,75 @@ type AccessController struct {
 
 func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController {
 	c := &AccessController{
-		BaseController: *NewController[models.Access](db),
+		BaseController: BaseController[models.Access]{DB: db},
 	}
 
-	c.RegisterRoutes(rgroup)
-	
-	c.ListFilter = map[string]FilterRule{
-		"view_id": {Column: "access.view_id", Op: "=="},
-		"user_id": {Column: "access.user_id", Op: "=="},
-	}
+	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		q := c.DB.Model(new(models.Access))
+		viewID := ctx.Query("view_id")
+		if len(viewID) > 0 {
+			q.Where("view_id = ?", viewID)
+		}
+		userID := ctx.Query("user_id")
+		if len(userID) > 0 {
+			q.Where("user_id = ?", userID)
+		}
+
+		var items []models.Access
+		if err := q.Find(&items).Error; err != nil {
+			return err
+		}
+
+		ctx.JSON(http.StatusOK, gin.H{
+			"items": items,
+			"meta": gin.H{
+				"total": len(items),
+			},
+		})
+		return nil
+	}))
+
+	rgroup.GET("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		var item models.Access
+		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+			return errors.New("запись не найдена")
+		}
+		ctx.JSON(http.StatusOK, item)
+		return nil
+	}))
+
+	rgroup.POST("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		item := new(models.Access)
+		if err := ctx.ShouldBindJSON(item); err != nil {
+			return err
+		}
+
+		item.CreatedByID = &uid
+
+		if err := c.DB.Create(item).Error; err != nil {
+			return err
+		}
+
+		ctx.JSON(http.StatusCreated, item)
+		return nil
+	}))
+
+	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		var item models.Access
+		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+			return errors.New("запись не найдена")
+		}
+
+		item.UpdatedByID = &uid
+
+		result := c.DB.Delete(new(models.Access), "id = ?", ctx.Param("id"))
+		if result.Error != nil {
+			return result.Error
+		}
+
+		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
+		return nil
+	}))
 
 	return c
 }

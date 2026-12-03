@@ -17,3 +17,7 @@ type Session struct {
 func (s *Session) IsExpired() bool {
 	return time.Now().After(s.ExpiresAt)
 }
+
+func (Session) ModelName() string{
+	return "Session"
+}

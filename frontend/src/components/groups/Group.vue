@@ -127,8 +127,6 @@ defineExpose({ reload: load })
       </div>
     </template>
 
-    <p v-if="serverError" class="text-sm text-red-500">{{ serverError }}</p>
-
     <div v-if="loading" class="space-y-2">
       <USkeleton class="h-16 w-full" />
       <USkeleton class="h-16 w-full" />
@@ -142,6 +140,9 @@ defineExpose({ reload: load })
       </UCard>
     </UScrollArea>
     <p v-else class="text-sm text-muted">Задач пока нет</p>
+    <template #footer v-if="serverError">
+      <p class="text-sm text-red-500">{{ serverError }}</p>
+    </template>
   </UCard>
 
   <UModal v-model:open="editOpen" title="Переименовать колонку">

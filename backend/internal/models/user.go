@@ -6,3 +6,7 @@ type User struct {
 	Name     string `gorm:"size:100;not null" json:"name"`
 	Password string `gorm:"size:255;not null" json:"-"`
 }
+
+func (User) ModelName() string{
+	return "User"
+}

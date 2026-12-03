@@ -12,3 +12,7 @@ type Group struct {
 	// Связи (Foreign Keys)
 	View     		*View  		 `gorm:"foreignKey:ViewID" json:"view,omitempty"`
 }
+
+func (Group) ModelName() string{
+	return "Group"
+}

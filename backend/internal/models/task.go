@@ -18,3 +18,7 @@ type Task struct {
 	Group    		*Group 		 `gorm:"foreignKey:GroupID" json:"group,omitempty"`
 	Executor 		*User  		 `gorm:"foreignKey:ExecutorID" json:"executor,omitempty"`
 }
+
+func (Task) ModelName() string{
+	return "Session"
+}
