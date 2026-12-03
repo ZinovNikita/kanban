@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, h, resolveComponent } from 'vue'
-import type { TableColumn } from '@nuxt/ui'
+import type { TableColumn, ButtonProps } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
+import Page from '../app/Page.vue'
 
 const router = useRouter()
 const auth = useAuthStore()
-
-const RouterLink = resolveComponent('RouterLink')
 
 interface ViewItem {
   id: string
@@ -50,6 +49,16 @@ const columns: TableColumn<ViewItem>[] = [
     }
   }
 ]
+
+const pageButtons = ref<ButtonProps[]>([
+  {
+    label: 'Создать',
+    icon: 'i-lucide-app-window-plus',
+    onClick: () => {
+      isCreateOpen.value = true
+    }
+  }
+])
 
 onMounted(load)
 
@@ -107,20 +116,11 @@ async function create() {
 </script>
 
 <template>
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="text-2xl font-semibold">Доски</h1>
-    <UButton @click="isCreateOpen = true">Создать</UButton>
-  </div>
-
-  <UAlert v-if="serverError" color="error" variant="soft" :title="serverError" class="mb-4" />
-  <p v-else-if="!loading && items.length === 0" class="text-muted">
-    Пока нет ни одной доски. Создайте первое!
-  </p>
-
-  <UTable :columns="columns" :data="items" :loading="loading">
-    <template #empty>Нет досок</template>
-  </UTable>
-
+  <Page title="Доски" :links="pageButtons" :description="serverError || undefined">
+    <UTable :columns="columns" :data="items" :loading="loading">
+      <template #empty>Нет досок</template>
+    </UTable>
+  </Page>
   <UModal v-model:open="isCreateOpen" title="Создать доску">
     <template #body>
       <UFormField label="Название" :error="createError">

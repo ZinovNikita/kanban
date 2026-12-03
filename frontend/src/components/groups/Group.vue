@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, defineProps } from 'vue'
 import { api } from '@/api/client'
+import Markdown from '../app/Markdown.vue';
 
 interface Group {
   id: string
@@ -26,9 +27,41 @@ const loading = ref(false)
 const serverError = ref('')
 
 const editOpen = ref(false)
-const addOpen = ref(false)
 const newName = ref('')
 const saving = ref(false)
+
+const addOpen = ref(false)
+const newTitle = ref('')
+const newDescription = ref('')
+const newDeadline = ref('')
+
+async function addTask() {
+  const title = newTitle.value.trim()
+  if (!title) return
+
+  saving.value = true
+  try {
+    await api('/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        group_id: props.group.id,
+        title,
+        description: newDescription.value.trim(),
+        deadline: newDeadline.value ? new Date(newDeadline.value).toISOString() : null,
+      }),
+    })
+    addOpen.value = false
+    newTitle.value = ''
+    newDescription.value = ''
+    newDeadline.value = ''
+    await load() // перезагрузит и список, и счётчик total
+  } catch (e) {
+    serverError.value = (e as Error).message
+  } finally {
+    saving.value = false
+  }
+}
 
 async function load() {
   loading.value = true
@@ -79,13 +112,17 @@ defineExpose({ reload: load })
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-start gap-1 shrink-0">
           <h2 class="font-medium truncate">{{ group.name }}</h2>
-          <UButton icon="i-lucide-pencil" size="xs" variant="ghost"
-            @click="editOpen = true" />
+          <UTooltip text="Изменить колонку">
+            <UButton icon="i-lucide-pencil" size="xs" variant="ghost"
+              @click="editOpen = true" />
+          </UTooltip>
         </div>
         <div class="flex items-end gap-1 shrink-0">
           <UBadge color="neutral" variant="soft">{{ total }}</UBadge>
-          <UButton icon="i-lucide-clipboard-plus" size="xs" variant="ghost"
-            @click="addOpen = true" />
+          <UTooltip text="Добавить карточку">
+            <UButton icon="i-lucide-clipboard-plus" size="xs" variant="ghost"
+              @click="addOpen = true" />
+          </UTooltip>
         </div>
       </div>
     </template>
@@ -96,8 +133,8 @@ defineExpose({ reload: load })
       <USkeleton class="h-16 w-full" />
       <USkeleton class="h-16 w-full" />
     </div>
-    <UScrollArea v-else-if="tasks.length" orientation="vertical" class="w-full h-full" :ui="{viewport: 'h-full'}">
-      <UCard v-for="task in tasks" :key="task.id" variant="subtle" class="cursor-pointer my-2" :ui="{body: 'sm:p-2 p-2'}">
+    <UScrollArea v-else-if="tasks.length" orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
+      <UCard v-for="task in tasks" :key="task.id" variant="subtle" :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}">
         <p class="text-sm font-medium">{{ task.title }}</p>
         <p v-if="task.deadline" class="text-xs text-muted mt-1">
           до {{ new Date(task.deadline).toLocaleDateString('ru-RU') }}
@@ -114,6 +151,35 @@ defineExpose({ reload: load })
     <template #footer>
       <UButton variant="ghost" @click="editOpen = false">Отмена</UButton>
       <UButton :loading="saving" :disabled="!newName.trim()" @click="rename">Сохранить</UButton>
+    </template>
+  </UModal>
+  <UModal v-model:open="addOpen" title="Новая задача" :ui="{ content: 'max-w-4xl' }">
+    <template #body>
+      <div class="space-y-3">
+        <UFormField label="Название задачи" required>
+          <UInput
+            v-model="newTitle"
+            class="w-full"
+            @keydown.enter="addTask"
+          />
+        </UFormField>
+        <UFormField label="Описание">
+          <Markdown v-model="newDescription"/>
+        </UFormField>
+        <UFormField label="Крайний срок">
+          <UInput
+            v-model="newDeadline"
+            type="date"
+            class="w-full"
+          />
+        </UFormField>
+      </div>
+    </template>
+    <template #footer>
+      <UButton variant="ghost" @click="addOpen = false">Отмена</UButton>
+      <UButton :loading="saving" :disabled="!newTitle.trim()" @click="addTask">
+        Создать
+      </UButton>
     </template>
   </UModal>
 </template>

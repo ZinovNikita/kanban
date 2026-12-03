@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
+import type { ButtonProps } from '@nuxt/ui'
 import { api } from '@/api/client'
 import Group from '../groups/Group.vue'
 
@@ -28,8 +29,26 @@ const loading = ref(false)
 const serverError = ref('')
 
 const addOpen = ref(false)
+const usersOpen = ref(false)
 const newName = ref('')
 const saving = ref(false)
+
+const pageButtons = ref<ButtonProps[]>([
+  {
+    label: 'Добавить колонку',
+    icon: 'i-lucide-plus',
+    onClick: () => {
+      addOpen.value = true
+    }
+  },
+  {
+    label: 'Пользователи',
+    icon: 'i-lucide-users',
+    onClick: () => {
+      usersOpen.value = true
+    }
+  }
+])
 
 onMounted(async () => {
 	if (!view.value) {
@@ -44,7 +63,18 @@ onMounted(async () => {
 		}
 	}
 	await load()
+  window.addEventListener('resize', measure)
+  measure()
 })
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', measure)
+})
+
+function measure() {
+  const el = document.querySelector<HTMLElement>('#scroll-area')
+  if (!el || !el.style) return
+  el.style.height = `calc(100vh - ${el.offsetTop}px)`
+}
 
 async function load() {
   loading.value = true
@@ -82,21 +112,11 @@ async function addGroup() {
 </script>
 
 <template>
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-semibold">{{view?.name}}</h1>
-  </div>
-
-  <p v-if="serverError" class="text-sm text-red-500">{{ serverError }}</p>
-
-  <UScrollArea orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
-    <Group v-for="col in groups" :group="col" :key="col.id"/>
-    <div class="w-72 shrink-0 m-2">
-      <UButton size="xl" icon="i-lucide-plus" block variant="outline"
-        @click="addOpen = true">
-        Добавить колонку
-      </UButton>
-    </div>
-  </UScrollArea>
+  <Page :title="view?.name" :links="pageButtons" :description="serverError || undefined">
+    <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
+      <Group v-for="col in groups" :group="col" :key="col.id"/>
+    </UScrollArea>
+  </Page>
 
   <UModal v-model:open="addOpen" title="Новая колонка">
     <template #body>

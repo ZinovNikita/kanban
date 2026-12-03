@@ -16,7 +16,7 @@ func main() {
 		&models.User{},
 		&models.Session{},
 		&models.View{},
-		&models.View{},
+		&models.Access{},
 		&models.Group{},
 		&models.Task{},
 	)
@@ -30,6 +30,7 @@ func main() {
 	controllers.NewViewController(api.Group("/views"), db)
 	controllers.NewGroupController(api.Group("/groups"), db)
 	controllers.NewTaskController(api.Group("/tasks"), db)
+	controllers.NewAccessController(api.Group("/access"), db)
 
 	hub := ws.NewHub()
 	r.GET("/ws", hub.HandleConnect)
