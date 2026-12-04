@@ -3,16 +3,15 @@ import { ref } from 'vue'
 import { api } from '@/api/client'
 import Markdown from '../app/Markdown.vue'
 
+const toast = useToast()
 const props = defineProps<{
   groupId: string
 }>()
-
 const open = defineModel<boolean>('open', { required: true })
 const newTitle = ref('')
 const newDescription = ref('')
 const newDeadline = ref('')
 const saving = ref(false)
-const serverError = ref('')
 
 const emit = defineEmits<{
   created: [value: boolean]
@@ -40,7 +39,10 @@ async function addTask() {
     newDeadline.value = ''
     emit('created', true)
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     saving.value = false
   }

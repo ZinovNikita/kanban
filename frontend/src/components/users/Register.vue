@@ -3,6 +3,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../../api/client'
 
+const toast = useToast()
 const router = useRouter()
 
 const state = reactive({
@@ -19,7 +20,6 @@ const errors = reactive({
   confirmPassword: '',
 })
 
-const serverError = ref('')
 const submitting = ref(false)
 
 function validate(): boolean {
@@ -45,7 +45,6 @@ function validate(): boolean {
 }
 
 async function submit() {
-  serverError.value = ''
   if (!validate()) return
 
   submitting.value = true
@@ -60,7 +59,10 @@ async function submit() {
     })
     router.push('/login')
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     submitting.value = false
   }
@@ -89,8 +91,6 @@ async function submit() {
         <UFormField label="Повторите пароль" :error="errors.confirmPassword">
           <UInput v-model="state.confirmPassword" type="password" class="w-full" />
         </UFormField>
-
-        <UAlert v-if="serverError" color="error" variant="soft" :title="serverError" />
 
         <UButton type="submit" block :loading="submitting">
           Зарегистрироваться

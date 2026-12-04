@@ -6,12 +6,12 @@ import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import Page from '../app/Page.vue'
 
+const toast = useToast()
 const router = useRouter()
 const auth = useAuthStore()
 
 const items = ref<View[]>([])
 const loading = ref(false)
-const serverError = ref('')
 
 const isCreateOpen = ref(false)
 const newName = ref('')
@@ -74,12 +74,14 @@ const formatDate = (isoString: string): string => {
 
 async function load() {
   loading.value = true
-  serverError.value = ''
   try {
     const resp = await api<{ items: View[] }>('/views')
     items.value = resp.items
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     loading.value = false
   }
@@ -109,7 +111,7 @@ async function create() {
 </script>
 
 <template>
-  <Page title="Доски" :links="pageButtons" :description="serverError || undefined">
+  <Page title="Доски" :links="pageButtons">
     <UTable :columns="columns" :data="items" :loading="loading">
       <template #empty>Нет досок</template>
     </UTable>

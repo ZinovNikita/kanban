@@ -3,12 +3,12 @@ import { ref, onMounted } from 'vue'
 import { api } from '@/api/client'
 import TaskCreate from '../tasks/Create.vue';
 
+const toast = useToast()
 const props = defineProps<{ group: Group }>()
 
 const tasks = ref<Task[]>([])
 const total = ref(0)
 const loading = ref(false)
-const serverError = ref('')
 
 const editOpen = ref(false)
 const newName = ref('')
@@ -18,7 +18,6 @@ const addOpen = ref(false)
 
 async function load() {
   loading.value = true
-  serverError.value = ''
   try {
     const resp = await api<{ items: Task[] }>(
       `/tasks?group_id=${props.group.id}&sort=created_at&order=ASC`,
@@ -26,7 +25,10 @@ async function load() {
     tasks.value = resp.items
     total.value = resp.items?.length || 0
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     loading.value = false
   }
@@ -48,7 +50,10 @@ async function rename() {
     editOpen.value = false
     props.group.name = name // или emit('renamed') и перезагрузка списка у родителя
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     saving.value = false
   }
@@ -92,9 +97,6 @@ defineExpose({ reload: load })
       </UCard>
     </UScrollArea>
     <p v-else class="text-sm text-muted">Задач пока нет</p>
-    <template #footer v-if="serverError">
-      <p class="text-sm text-red-500">{{ serverError }}</p>
-    </template>
   </UCard>
 
   <UModal v-model:open="editOpen" title="Переименовать колонку">

@@ -5,6 +5,7 @@ import type { ButtonProps } from '@nuxt/ui'
 import { api } from '@/api/client'
 import Group from '../groups/Group.vue'
 
+const toast = useToast()
 const route = useRoute()
 const viewId = computed(() => route.params.id as string)
 
@@ -12,7 +13,6 @@ const view = ref<View | null>((history.state?.view as View) ?? null)
 
 const groups = ref<Group[]>([])
 const loading = ref(false)
-const serverError = ref('')
 
 const addOpen = ref(false)
 const usersOpen = ref(false)
@@ -42,7 +42,10 @@ onMounted(async () => {
 		try {
 			view.value = await api<View>(`/views/${viewId.value}`)
 		} catch (e) {
-			serverError.value = (e as Error).message
+      toast.add({
+        title: 'Ошибка',
+        description: (e as Error).message
+      })
 			return
 		} finally {
 			loading.value = false
@@ -64,14 +67,16 @@ function measure() {
 
 async function load() {
   loading.value = true
-  serverError.value = ''
   try {
     const resp = await api<{ items: Group[]; meta: unknown }>(
       `/groups?view_id=${viewId.value}&sort=position&order=ASC`,
     )
     groups.value = resp.items
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     loading.value = false
   }
@@ -90,14 +95,17 @@ async function addGroup() {
     newName.value = ''
     await load()
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     saving.value = false
   }
 }
 </script>
 <template>
-  <Page :title="view?.name" :links="pageButtons" :description="serverError || undefined">
+  <Page :title="view?.name" :links="pageButtons">
     <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
       <Group v-for="col in groups" :group="col" :key="col.id"/>
     </UScrollArea>

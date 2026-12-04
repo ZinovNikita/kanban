@@ -3,6 +3,7 @@ import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+const toast = useToast()
 const router = useRouter()
 const auth = useAuthStore()
 
@@ -16,7 +17,6 @@ const errors = reactive({
   password: '',
 })
 
-const serverError = ref('')
 const submitting = ref(false)
 
 function validate(): boolean {
@@ -32,14 +32,16 @@ function validate(): boolean {
 }
 
 async function submit() {
-  serverError.value = ''
   if (!validate()) return
   submitting.value = true
   try {
     await auth.login(state.login, state.password)
     router.push('/')
   } catch (e) {
-    serverError.value = (e as Error).message
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
   } finally {
     submitting.value = false
   }
@@ -61,8 +63,6 @@ async function submit() {
         <UFormField label="Пароль" :error="errors.password">
           <UInput v-model="state.password" type="password" class="w-full" />
         </UFormField>
-
-        <UAlert v-if="serverError" color="error" variant="soft" :title="serverError" />
 
         <UButton type="submit" block :loading="submitting">
           Войти
