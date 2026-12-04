@@ -3,6 +3,14 @@ interface Task {
   title: string
   description: string
   group_id: string
-  executor_id?: string | null
-  deadline?: string | null
+  group: Group
+  executor_id?: string
+  executor?: User
+  deadline?: string
+}
+interface Comment {
+  id: string
+  content: string
+  created_at: string
+  author_name?: string
 }

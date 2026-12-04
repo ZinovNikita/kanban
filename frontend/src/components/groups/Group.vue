@@ -2,11 +2,13 @@
 import { ref, onMounted } from 'vue'
 import { api } from '@/api/client'
 import TaskCreate from '../tasks/Create.vue';
+import TaskShow from '../tasks/Show.vue';
 
 const toast = useToast()
 const props = defineProps<{ group: Group }>()
 
 const tasks = ref<Task[]>([])
+const selectedTask = ref<Task>()
 const total = ref(0)
 const loading = ref(false)
 
@@ -15,12 +17,13 @@ const newName = ref('')
 const saving = ref(false)
 
 const addOpen = ref(false)
+const showOpen = ref(false)
 
 async function load() {
   loading.value = true
   try {
     const resp = await api<{ items: Task[] }>(
-      `/tasks?group_id=${props.group.id}&sort=created_at&order=ASC`,
+      `/tasks?group_id=${props.group.id}`,
     )
     tasks.value = resp.items
     total.value = resp.items?.length || 0
@@ -59,6 +62,11 @@ async function rename() {
   }
 }
 
+function openTask(task: Task) {
+  selectedTask.value = task
+  showOpen.value = true
+}
+
 onMounted(load)
 defineExpose({ reload: load })
 </script>
@@ -89,7 +97,9 @@ defineExpose({ reload: load })
       <USkeleton class="h-16 w-full" />
     </div>
     <UScrollArea v-else-if="tasks.length" orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
-      <UCard v-for="task in tasks" :key="task.id" variant="subtle" :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}">
+      <UCard v-for="task in tasks" :key="task.id" variant="subtle"
+        :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}"
+        @click="openTask(task)">
         <p class="text-sm font-medium">{{ task.title }}</p>
         <p v-if="task.deadline" class="text-xs text-muted mt-1">
           до {{ new Date(task.deadline).toLocaleDateString('ru-RU') }}
@@ -110,5 +120,6 @@ defineExpose({ reload: load })
   </UModal>
 
   <TaskCreate v-model:open="addOpen" :group-id="group.id" :ui="{ content: 'max-w-4xl' }"/>
+  <TaskShow v-model:open="showOpen" :task="selectedTask" />
 
 </template>

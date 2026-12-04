@@ -4,6 +4,7 @@ import { api } from '@/api/client'
 
 const props = defineProps<{
   path: string,
+  value: SearchItem,
   mapItems: (item: T) => SearchItem
 }>()
 const value = defineModel<SearchItem|undefined>('value', { required: true })
@@ -28,9 +29,19 @@ watch(q, (val) => {
     }
   }, 300)
 })
+
+watch(
+  () => props.value,
+  (val) => {
+    if (val && !items.value.some(i => i.value === val.value)) {
+      items.value = [val, ...items.value]
+    }
+  },
+  { immediate: true },
+)
 </script>
 <template>
   <USelectMenu v-model="value" v-model:search-term="q" searchable class="w-full"
-    :items="items" :loading="loading" :search-input="true"
+    :items="items" :loading="loading" :display-value="() => value?.label ?? ''"
   />
 </template>

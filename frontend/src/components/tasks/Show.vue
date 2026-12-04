@@ -1,5 +1,144 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+import { api } from '@/api/client'
+import Markdown from '../app/Markdown.vue'
+
+const toast = useToast()
+
+const props = defineProps<{
+  task?: Task
+}>()
+
+const open = defineModel<boolean>('open', { required: true })
+const task = ref<Task>()
+const executorItem = ref<SearchItem>()
+const deadline = ref('')
+const loading = ref(false)
+const comments = ref<Comment[]>([])
+const commentsLoading = ref(false)
+const newComment = ref('')
+const sendingComment = ref(false)
+const saving = ref(false)
+
+watch(open, async (isOpen) => {
+  if (!isOpen || !props.task) return
+  task.value = props.task
+  executorItem.value = undefined
+  deadline.value = (task.value.deadline || '').substring(0,10)
+  if (task.value.executor) {
+    executorItem.value = {
+      label: task.value.executor.name,
+      value: task.value.executor.id
+    }
+  }
+  await loadComments()
+})
+
+async function editTask() {
+  try {
+    await api(`/tasks/${task.value?.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...task.value,
+        executor_id: executorItem.value?.value,
+        deadline: deadline.value ? new Date(deadline.value).toISOString() : null,
+      }),
+    })
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  } finally {
+    saving.value = false
+  }
+}
+
+async function loadComments() {
+  commentsLoading.value = true
+  try {
+    const resp = await api<{ items: Comment[] }>(
+      `/comments?task_id=${props.task?.id}`,
+    )
+    comments.value = resp.items
+  } catch (e) {
+    toast.add({ title: 'Ошибка', description: (e as Error).message })
+  } finally {
+    commentsLoading.value = false
+  }
+}
+
+async function addComment() {
+  const text = newComment.value.trim()
+  if (!text) return
+
+  sendingComment.value = true
+  try {
+    await api(`/tasks/${props.task?.id}/comments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: text }),
+    })
+    newComment.value = ''
+    await loadComments()
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  } finally {
+    sendingComment.value = false
+  }
+}
 </script>
 <template>
-
+  <UModal v-model:open="open" :title="task?.title" :ui="{ content: 'max-w-8xl' }">
+    <template #body>
+      <UIcon v-if="loading" name="i-lucide-loader-circle" class="animate-spin size-6" />
+      <div v-else-if="task" class="grid grid-cols-2 gap-4">
+        <div>
+          <UFormField label="Название" required>
+            <UInput v-model="task.title" class="w-full"/>
+          </UFormField>
+          <UFormField v-if="task.description" label="Описание">
+            <Markdown :model-value="task.description" />
+          </UFormField>
+          <div class="grid grid-cols-2 gap-4">
+            <UFormField label="Исполнитель">
+              <Search v-model:value="executorItem" path="/users/search" :map-items="(u: User) => ({ label: u.name, value: u.id })"/>
+            </UFormField>
+            <UFormField label="Крайний срок">
+              <UInput v-model="deadline" type="date" class="w-full"/>
+            </UFormField>
+          </div>
+        </div>
+        <div>
+          <UTextarea v-model="newComment" placeholder="Написать комментарий…" class="w-full mt-3"
+            autoresize @keydown.enter.exact.prevent="addComment"/>
+          <div v-if="commentsLoading" class="flex justify-center py-4">
+            <UIcon name="i-lucide-loader-circle" class="animate-spin" />
+          </div>
+          <div v-else-if="comments.length === 0" class="text-muted text-sm py-2">
+            Комментариев пока нет
+          </div>
+          <div v-else class="space-y-3 max-h-64 overflow-y-auto pr-1">
+            <div v-for="comment in comments" :key="comment.id" class="text-sm">
+              <div class="flex items-baseline gap-2">
+                <span class="font-medium">{{ comment.author_name ?? '—' }}</span>
+                <span class="text-muted text-xs">
+                  {{ new Date(comment.created_at).toLocaleString() }}
+                </span>
+              </div>
+              <p class="whitespace-pre-wrap">{{ comment.content }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+    <template #footer>
+      <UButton variant="ghost" @click="open = false">Закрыть</UButton>
+      <UButton :loading="saving" @click="editTask">Создать</UButton>
+    </template>
+  </UModal>
 </template>

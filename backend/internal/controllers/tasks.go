@@ -26,6 +26,9 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		}
 
 		var items []models.Task
+		q.Preload("Executor")
+		q.Preload("Group")
+
 		if err := q.Find(&items).Error; err != nil {
 			return err
 		}
@@ -38,9 +41,12 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 	rgroup.GET("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.Task
+		
+			
 		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
 			return err
 		}
+	
 		ctx.JSON(http.StatusOK, item)
 		return nil
 	}))
