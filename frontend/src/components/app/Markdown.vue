@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineModel } from 'vue'
 import type { EditorToolbarItem } from '@nuxt/ui'
 
 const model = defineModel<string>({ required: true })

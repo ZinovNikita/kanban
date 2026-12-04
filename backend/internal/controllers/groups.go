@@ -32,9 +32,6 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 
 		ctx.JSON(http.StatusOK, gin.H{
 			"items": items,
-			"meta": gin.H{
-				"total": len(items),
-			},
 		})
 		return nil
 	}))

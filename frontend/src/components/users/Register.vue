@@ -66,7 +66,6 @@ async function submit() {
   }
 }
 </script>
-
 <template>
   <div class="max-w-md mx-auto mt-16 px-4">
     <UCard>

@@ -1,30 +1,16 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, onBeforeUnmount, useTemplateRef } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
 import { api } from '@/api/client'
 import Group from '../groups/Group.vue'
 
-interface ViewItem {
-  id: string
-  name: string
-  created_by_id: string | null
-  created_at: string
-}
-
-interface GroupItem {
-  id: string
-  view_id: string
-  name: string
-  position: number
-}
-
 const route = useRoute()
 const viewId = computed(() => route.params.id as string)
 
-const view = ref<ViewItem | null>((history.state?.view as ViewItem) ?? null)
+const view = ref<View | null>((history.state?.view as View) ?? null)
 
-const groups = ref<GroupItem[]>([])
+const groups = ref<Group[]>([])
 const loading = ref(false)
 const serverError = ref('')
 
@@ -54,7 +40,7 @@ onMounted(async () => {
 	if (!view.value) {
 		loading.value = true
 		try {
-			view.value = await api<ViewItem>(`/views/${viewId.value}`)
+			view.value = await api<View>(`/views/${viewId.value}`)
 		} catch (e) {
 			serverError.value = (e as Error).message
 			return
@@ -80,7 +66,7 @@ async function load() {
   loading.value = true
   serverError.value = ''
   try {
-    const resp = await api<{ items: GroupItem[]; meta: unknown }>(
+    const resp = await api<{ items: Group[]; meta: unknown }>(
       `/groups?view_id=${viewId.value}&sort=position&order=ASC`,
     )
     groups.value = resp.items
@@ -110,7 +96,6 @@ async function addGroup() {
   }
 }
 </script>
-
 <template>
   <Page :title="view?.name" :links="pageButtons" :description="serverError || undefined">
     <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">

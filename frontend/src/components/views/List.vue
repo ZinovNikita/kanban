@@ -9,14 +9,7 @@ import Page from '../app/Page.vue'
 const router = useRouter()
 const auth = useAuthStore()
 
-interface ViewItem {
-  id: string
-  name: string
-  created_by_id: string | null
-  created_at: string
-}
-
-const items = ref<ViewItem[]>([])
+const items = ref<View[]>([])
 const loading = ref(false)
 const serverError = ref('')
 
@@ -25,7 +18,7 @@ const newName = ref('')
 const createError = ref('')
 const creating = ref(false)
 
-const columns: TableColumn<ViewItem>[] = [
+const columns: TableColumn<View>[] = [
   {
     accessorKey: 'name',
     header: 'Название',
@@ -62,7 +55,7 @@ const pageButtons = ref<ButtonProps[]>([
 
 onMounted(load)
 
-function openView(view: ViewItem) {
+function openView(view: View) {
   router.push({
     path: `/views/${view.id}`,
     state: { view: JSON.parse(JSON.stringify(view)) },
@@ -83,7 +76,7 @@ async function load() {
   loading.value = true
   serverError.value = ''
   try {
-    const resp = await api<{ items: ViewItem[] }>('/views')
+    const resp = await api<{ items: View[] }>('/views')
     items.value = resp.items
   } catch (e) {
     serverError.value = (e as Error).message
@@ -100,7 +93,7 @@ async function create() {
   }
   creating.value = true
   try {
-    await api<ViewItem>('/views?created_by_id='+auth.user?.id, {
+    await api<View>('/views?created_by_id='+auth.user?.id, {
       method: 'POST',
       body: JSON.stringify({ name: newName.value.trim() }),
     })

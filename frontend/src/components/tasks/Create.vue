@@ -1,0 +1,67 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { api } from '@/api/client'
+import Markdown from '../app/Markdown.vue'
+
+const props = defineProps<{
+  groupId: string
+}>()
+
+const open = defineModel<boolean>('open', { required: true })
+const newTitle = ref('')
+const newDescription = ref('')
+const newDeadline = ref('')
+const saving = ref(false)
+const serverError = ref('')
+
+const emit = defineEmits<{
+  created: [value: boolean]
+}>()
+
+async function addTask() {
+  const title = newTitle.value.trim()
+  if (!title) return
+
+  saving.value = true
+  try {
+    await api('/tasks', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        group_id: props.groupId,
+        title,
+        description: newDescription.value.trim(),
+        deadline: newDeadline.value ? new Date(newDeadline.value).toISOString() : null,
+      }),
+    })
+    open.value = false
+    newTitle.value = ''
+    newDescription.value = ''
+    newDeadline.value = ''
+    emit('created', true)
+  } catch (e) {
+    serverError.value = (e as Error).message
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+<template>
+  <UModal v-model:open="open" title="Новая задача" :ui="{ content: 'max-w-4xl' }">
+    <template #body>
+      <UFormField label="Название задачи" required>
+        <UInput v-model="newTitle" class="w-full" @keydown.enter="addTask"/>
+      </UFormField>
+      <UFormField label="Описание">
+        <Markdown v-model="newDescription"/>
+      </UFormField>
+      <UFormField label="Крайний срок">
+        <UInput v-model="newDeadline" type="date" class="w-full"/>
+      </UFormField>
+    </template>
+    <template #footer>
+      <UButton variant="ghost" @click="open = false">Отмена</UButton>
+      <UButton :loading="saving" :disabled="!newTitle.trim()" @click="addTask">Создать</UButton>
+    </template>
+  </UModal>
+</template>
