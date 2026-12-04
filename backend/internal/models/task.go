@@ -15,8 +15,8 @@ type Task struct {
 	Deadline    *time.Time `json:"deadline"`                              // nullable: срок может быть не задан
 
 	// Связи (Foreign Keys)
-	Group    		*Group 		 `gorm:"foreignKey:GroupID" json:"group,omitempty"`
-	Executor 		*User  		 `gorm:"foreignKey:ExecutorID" json:"executor,omitempty"`
+	Group    		*Group 		 `gorm:"foreignKey:GroupID;references:ID" json:"group,omitempty"`
+	Executor 		*User  		 `gorm:"foreignKey:ExecutorID;references:ID" json:"executor,omitempty"`
 }
 
 func (Task) ModelName() string{

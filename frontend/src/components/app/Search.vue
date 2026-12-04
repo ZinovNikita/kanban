@@ -4,7 +4,7 @@ import { api } from '@/api/client'
 
 const props = defineProps<{
   path: string,
-  value: SearchItem,
+  value?: SearchItem,
   mapItems: (item: T) => SearchItem
 }>()
 const value = defineModel<SearchItem|undefined>('value', { required: true })

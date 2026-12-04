@@ -22,7 +22,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 		q := c.DB.Model(new(models.Group))
 		view_id := ctx.Query("view_id")
 		if len(view_id) > 0 {
-			q.Where("view_id = ?", view_id)
+			q = q.Where("view_id = ?", view_id)
 		}
 
 		var items []models.Group

@@ -58,9 +58,7 @@ async function editTask() {
 async function loadComments() {
   commentsLoading.value = true
   try {
-    const resp = await api<{ items: Comment[] }>(
-      `/comments?task_id=${props.task?.id}`,
-    )
+    const resp = await api<{ items: Comment[] }>(`/comments?task_id=${props.task?.id}`)
     comments.value = resp.items
   } catch (e) {
     toast.add({ title: 'Ошибка', description: (e as Error).message })
@@ -70,15 +68,18 @@ async function loadComments() {
 }
 
 async function addComment() {
-  const text = newComment.value.trim()
-  if (!text) return
+  const comment = newComment.value.trim()
+  if (!comment) return
 
   sendingComment.value = true
   try {
-    await api(`/tasks/${props.task?.id}/comments`, {
+    await api(`/comments`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: text }),
+      body: JSON.stringify({
+        task_id: task.value?.id,
+        comment
+      }),
     })
     newComment.value = ''
     await loadComments()
@@ -125,12 +126,12 @@ async function addComment() {
           <div v-else class="space-y-3 max-h-64 overflow-y-auto pr-1">
             <div v-for="comment in comments" :key="comment.id" class="text-sm">
               <div class="flex items-baseline gap-2">
-                <span class="font-medium">{{ comment.author_name ?? '—' }}</span>
+                <span class="font-medium">{{ comment.created_by?.name ?? '—' }}</span>
                 <span class="text-muted text-xs">
                   {{ new Date(comment.created_at).toLocaleString() }}
                 </span>
               </div>
-              <p class="whitespace-pre-wrap">{{ comment.content }}</p>
+              <p class="whitespace-pre-wrap">{{ comment.comment }}</p>
             </div>
           </div>
         </div>

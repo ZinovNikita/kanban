@@ -19,6 +19,7 @@ func main() {
 		&models.Access{},
 		&models.Group{},
 		&models.Task{},
+		&models.Comment{},
 	)
 	if err != nil {
 		panic("миграция не прошла: " + err.Error())
@@ -31,6 +32,7 @@ func main() {
 	controllers.NewGroupController(api.Group("/groups"), db)
 	controllers.NewTaskController(api.Group("/tasks"), db)
 	controllers.NewAccessController(api.Group("/access"), db)
+	controllers.NewCommentController(api.Group("/comments"), db)
 
 	hub := ws.NewHub()
 	r.GET("/ws", hub.HandleConnect)

@@ -22,19 +22,19 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController
 		q := c.DB.Model(new(models.Access))
 		viewID := ctx.Query("view_id")
 		if len(viewID) > 0 {
-			q.Where("view_id = ?", viewID)
+			q = q.Where("view_id = ?", viewID)
 		}
 		userID := ctx.Query("user_id")
 		if len(userID) > 0 {
-			q.Where("user_id = ?", userID)
+			q = q.Where("user_id = ?", userID)
 		}
 
 		var items []models.Access
 		if len(viewID) > 0 {
-			q.Preload("User")
+			q = q.Preload("User")
 		}
 		if len(userID) > 0 {
-			q.Preload("View")
+			q = q.Preload("View")
 		}
 		if err := q.Find(&items).Error; err != nil {
 			return err

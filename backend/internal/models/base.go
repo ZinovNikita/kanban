@@ -14,6 +14,6 @@ type BaseModel struct {
 	UpdatedByID *uuid.UUID `gorm:"type:uuid" json:"updated_by_id"`
 
 	// Связи (Foreign Keys)
-	CreatedBy 		*User  	 `gorm:"foreignKey:CreatedByID" json:"created_by,omitempty"`
-	UpdatedBy 		*User  	 `gorm:"foreignKey:UpdatedByID" json:"updated_by,omitempty"`
+	CreatedBy 		*User  	 `gorm:"foreignKey:CreatedByID;references:ID" json:"created_by,omitempty"`
+	UpdatedBy 		*User  	 `gorm:"foreignKey:UpdatedByID;references:ID" json:"updated_by,omitempty"`
 }

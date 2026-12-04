@@ -22,11 +22,11 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 		q := c.DB.Model(new(models.View))
 		name := ctx.Query("name")
 		if len(name) > 0 {
-			q.Where("name ilike '%'||?||'%'", name)
+			q = q.Where("name ilike '%'||?||'%'", name)
 		}
 		id := ctx.Query("created_by_id")
 		if len(id) > 0 {
-			q.Where("created_by_id = ?", id)
+			q = q.Where("created_by_id = ?", id)
 		}
 
 		var items []models.View

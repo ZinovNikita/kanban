@@ -10,7 +10,8 @@ interface Task {
 }
 interface Comment {
   id: string
-  content: string
+  task_id: string
+  comment: string
   created_at: string
-  author_name?: string
+  created_by: User
 }

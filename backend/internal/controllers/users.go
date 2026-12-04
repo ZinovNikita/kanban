@@ -51,7 +51,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 	rgroup.GET("/search", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.User))
 		name := ctx.Query("q")
-		q.Where("name ilike '%'||?||'%' OR email ilike '%'||?||'%'", name, name)
+		q = q.Where("name ilike '%'||?||'%' OR email ilike '%'||?||'%'", name, name)
 
 		var items []models.User
 		if err := q.Find(&items).Error; err != nil {

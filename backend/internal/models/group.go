@@ -10,7 +10,7 @@ type Group struct {
 	Position 		int        `gorm:"not null;default:0" json:"position"`
 
 	// Связи (Foreign Keys)
-	View     		*View  		 `gorm:"foreignKey:ViewID" json:"view,omitempty"`
+	View     		*View  		 `gorm:"foreignKey:ViewID;references:ID" json:"view,omitempty"`
 }
 
 func (Group) ModelName() string{

@@ -22,12 +22,12 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		q := c.DB.Model(new(models.Task))
 		id := ctx.Query("group_id")
 		if len(id) > 0 {
-			q.Where("group_id = ?", id)
+			q = q.Where("group_id = ?", id)
 		}
 
 		var items []models.Task
-		q.Preload("Executor")
-		q.Preload("Group")
+		q = q.Preload("Executor")
+		q = q.Preload("Group")
 
 		if err := q.Find(&items).Error; err != nil {
 			return err
@@ -109,4 +109,3 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 	}))
 	return c
 }
-
