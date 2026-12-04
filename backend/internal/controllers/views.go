@@ -65,7 +65,8 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 		}
 
 		ctx.JSON(http.StatusCreated, item)
-		return nil
+
+		return c.AuditWrite(item.ID, uid, "Создание")
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -86,7 +87,8 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 		}
 
 		ctx.JSON(http.StatusOK, item)
-		return nil
+
+		return c.AuditWrite(item.ID, uid, "Изменение")
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -103,7 +105,8 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 		}
 
 		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
-		return nil
+
+		return c.AuditWrite(item.ID, uid, "Удаление")
 	}))
 
 	return c

@@ -55,7 +55,7 @@ async function addTask() {
     newTitle.value = ''
     newDescription.value = ''
     newDeadline.value = ''
-    await load() // перезагрузит и список, и счётчик total
+    await load()
   } catch (e) {
     serverError.value = (e as Error).message
   } finally {
@@ -67,11 +67,11 @@ async function load() {
   loading.value = true
   serverError.value = ''
   try {
-    const resp = await api<{ items: Task[]; meta: { total: number } }>(
+    const resp = await api<{ items: Task[] }>(
       `/tasks?group_id=${props.group.id}&sort=created_at&order=ASC`,
     )
     tasks.value = resp.items
-    total.value = resp.meta.total
+    total.value = resp.items?.length || 0
   } catch (e) {
     serverError.value = (e as Error).message
   } finally {

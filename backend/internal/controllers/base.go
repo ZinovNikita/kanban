@@ -72,7 +72,7 @@ func (b *BaseController[T]) AddHandler(fn ControllerHandler[T]) gin.HandlerFunc 
 func (b *BaseController[T]) AuditWrite(eid, uid uuid.UUID, act string) error {
 	audit := new(models.Audit)
 	audit.Action = act
-	audit.EntityID = item.ID
+	audit.EntityID = eid
 	audit.CreatedByID = &uid
 
 	if err := b.DB.Create(audit).Error; err != nil {

@@ -59,7 +59,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusCreated, item)
 
-		return c.AuditWrite(item, uid, "Создание")
+		return c.AuditWrite(item.ID, uid, "Создание")
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -81,7 +81,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusOK, item)
 
-		return c.AuditWrite(ctx.Param("id"), uid, "Изменение")
+		return c.AuditWrite(item.ID, uid, "Изменение")
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -99,7 +99,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
 
-		return c.AuditWrite(item, uid, "Удаление")
+		return c.AuditWrite(item.ID, uid, "Удаление")
 	}))
 	return c
 }

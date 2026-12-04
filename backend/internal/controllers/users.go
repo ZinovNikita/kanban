@@ -92,6 +92,8 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 		}
 
 		ctx.JSON(http.StatusCreated, gin.H{"user": user})
+
+		err = c.AuditWrite(user.ID, user.ID, "Регистрация")
 	})
 
 	rgroup.POST("/login", func(ctx *gin.Context) {
@@ -120,10 +122,12 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 			ExpiresAt: time.Now().Add(sessionTTL),
 		}
 
-		if err := c.DB.Create(&session).Error; err != nil {
+		err := c.DB.Create(&session).Error
+		if err != nil {
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
+		err = c.AuditWrite(user.ID, user.ID, "Вход")
 
 		ctx.SetCookie(sessionCookieName, session.ID.String(), int(sessionTTL.Seconds()), "/", "", false, true)
 
@@ -133,9 +137,11 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 	rgroup.POST("/logout", func(ctx *gin.Context) {
 		raw, _ := ctx.Cookie(sessionCookieName)
 		if raw != "" {
-			if id, err := uuid.Parse(raw); err == nil {
+			id, err := uuid.Parse(raw)
+			if err == nil {
 				c.DB.Delete(&models.Session{}, "id = ?", id)
 			}
+			err = c.AuditWrite(id, id, "Выход")
 		}
 
 		ctx.SetCookie(sessionCookieName, "", -1, "/", "", false, true)
