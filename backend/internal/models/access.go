@@ -2,7 +2,7 @@ package models
 
 import "github.com/google/uuid"
 
-// Колонка/Группа
+// Доступ к предсталвениям
 type Access struct {
 	BaseModel
 	ViewID uuid.UUID `gorm:"type:uuid;not null;uniqueIndex:idx_access_view_user" json:"view_id"`

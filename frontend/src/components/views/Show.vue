@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
 import { api } from '@/api/client'
 import Group from '../groups/Group.vue'
+import Members from './Members.vue'
 
 const toast = useToast()
 const route = useRoute()
@@ -122,4 +123,7 @@ async function addGroup() {
       </UButton>
     </template>
   </UModal>
+
+  <Members v-model:open="usersOpen" :view-id="viewId" />
+
 </template>

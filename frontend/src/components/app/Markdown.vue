@@ -31,7 +31,7 @@ const toolbarItems: EditorToolbarItem[][] = [
 
 <template>
   <UEditor v-model="model" v-slot="{ editor }" content-type="markdown"
-    class="w-full min-h-[550px] border border-muted rounded-md">
+    class="w-full min-h-[500px] border border-muted rounded-md">
     <UEditorToolbar :editor="editor" :items="toolbarItems" class="border-b border-muted"/>
   </UEditor>
 </template>

@@ -30,6 +30,12 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController
 		}
 
 		var items []models.Access
+		if len(viewID) > 0 {
+			q.Preload("User")
+		}
+		if len(userID) > 0 {
+			q.Preload("View")
+		}
 		if err := q.Find(&items).Error; err != nil {
 			return err
 		}
