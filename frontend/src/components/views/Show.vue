@@ -113,12 +113,7 @@ async function addGroup() {
 
   <UModal v-model:open="addOpen" title="Новая колонка">
     <template #body>
-      <UInput
-        v-model="newName"
-        placeholder="Название колонки"
-        class="w-full"
-        @keydown.enter="addGroup"
-      />
+      <UInput v-model="newName" placeholder="Название колонки" class="w-full" @keydown.enter="addGroup"/>
     </template>
     <template #footer>
       <UButton variant="ghost" @click="addOpen = false">Отмена</UButton>

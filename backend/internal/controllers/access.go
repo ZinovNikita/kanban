@@ -35,7 +35,7 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController
 		}
 
 		ctx.JSON(http.StatusOK, gin.H{
-			"items": items
+			"items": items,
 		})
 		return nil
 	}))

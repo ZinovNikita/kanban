@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import AppHeader from './components/app/AppHeader.vue';
+import AppHeader from './components/app/Header.vue';
 
 const auth = useAuthStore()
 

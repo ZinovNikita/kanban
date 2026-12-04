@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { api } from '@/api/client'
 import Markdown from '../app/Markdown.vue'
+import Search from '../app/Search.vue'
 
 const toast = useToast()
 const props = defineProps<{
@@ -11,6 +12,7 @@ const open = defineModel<boolean>('open', { required: true })
 const newTitle = ref('')
 const newDescription = ref('')
 const newDeadline = ref('')
+const executor = ref<SearchItem|undefined>()
 const saving = ref(false)
 
 const emit = defineEmits<{
@@ -30,6 +32,7 @@ async function addTask() {
         group_id: props.groupId,
         title,
         description: newDescription.value.trim(),
+        executor_id: executor.value?.value,
         deadline: newDeadline.value ? new Date(newDeadline.value).toISOString() : null,
       }),
     })
@@ -56,6 +59,9 @@ async function addTask() {
       </UFormField>
       <UFormField label="Описание">
         <Markdown v-model="newDescription"/>
+      </UFormField>
+      <UFormField label="Исполнитель">
+        <Search v-model:value="executor" path="/users/search" :map-items="(u: User) => ({ label: u.name, value: u.id })"/>
       </UFormField>
       <UFormField label="Крайний срок">
         <UInput v-model="newDeadline" type="date" class="w-full"/>
