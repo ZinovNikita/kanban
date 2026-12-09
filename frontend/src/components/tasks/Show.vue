@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import type { TimelineItem } from '@nuxt/ui'
 import { api } from '@/api/client'
 import Markdown from '../app/Markdown.vue'
 
@@ -14,7 +15,8 @@ const task = ref<Task>()
 const executorItem = ref<SearchItem>()
 const deadline = ref('')
 const loading = ref(false)
-const comments = ref<Comment[]>([])
+const comments = ref<TimelineItem[]>([])
+
 const commentsLoading = ref(false)
 const newComment = ref('')
 const sendingComment = ref(false)
@@ -59,7 +61,17 @@ async function loadComments() {
   commentsLoading.value = true
   try {
     const resp = await api<{ items: Comment[] }>(`/comments?task_id=${props.task?.id}`)
-    comments.value = resp.items
+    
+    comments.value = resp.items.map((c: Comment) => {
+      return {
+        title: c.created_by?.name ?? '—',
+        description: c.comment,
+        date: new Date(c.created_at).toLocaleString(),
+        avatar: {
+          alt: c.created_by?.name ?? '—'
+        }
+      } as TimelineItem
+    })
   } catch (e) {
     toast.add({ title: 'Ошибка', description: (e as Error).message })
   } finally {
@@ -115,7 +127,7 @@ async function addComment() {
           </div>
         </div>
         <div>
-          <UTextarea v-model="newComment" placeholder="Написать комментарий…" class="w-full mt-3"
+          <UTextarea v-model="newComment" placeholder="Написать комментарий…" class="w-full mb-3"
             autoresize @keydown.enter.exact.prevent="addComment"/>
           <div v-if="commentsLoading" class="flex justify-center py-4">
             <UIcon name="i-lucide-loader-circle" class="animate-spin" />
@@ -123,17 +135,12 @@ async function addComment() {
           <div v-else-if="comments.length === 0" class="text-muted text-sm py-2">
             Комментариев пока нет
           </div>
-          <div v-else class="space-y-3 max-h-64 overflow-y-auto pr-1">
-            <div v-for="comment in comments" :key="comment.id" class="text-sm">
-              <div class="flex items-baseline gap-2">
-                <span class="font-medium">{{ comment.created_by?.name ?? '—' }}</span>
-                <span class="text-muted text-xs">
-                  {{ new Date(comment.created_at).toLocaleString() }}
-                </span>
-              </div>
-              <p class="whitespace-pre-wrap">{{ comment.comment }}</p>
-            </div>
-          </div>
+          <UTimeline v-else :items="comments" class="w-full"
+            :ui="{
+              date: 'float-end ms-1',
+              description: 'px-3 py-2 ring ring-default mt-2 rounded-md text-default'
+            }">
+          </UTimeline>
         </div>
       </div>
     </template>

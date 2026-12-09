@@ -4,6 +4,7 @@ interface Task {
   description: string
   group_id: string
   group: Group
+  position: number
   executor_id?: string
   executor?: User
   deadline?: string

@@ -13,6 +13,7 @@ type Task struct {
 	GroupID     uuid.UUID  `gorm:"type:uuid;not null" json:"group_id"`
 	ExecutorID  *uuid.UUID `gorm:"type:uuid" json:"executor_id"`          // nullable: исполнитель может быть не назначен
 	Deadline    *time.Time `json:"deadline"`                              // nullable: срок может быть не задан
+	Position    float64    `gorm:"not null;default:0" json:"position"` // порядок внутри колонки
 
 	// Связи (Foreign Keys)
 	Group    		*Group 		 `gorm:"foreignKey:GroupID;references:ID" json:"group,omitempty"`

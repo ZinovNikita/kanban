@@ -29,7 +29,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		q = q.Preload("Executor")
 		q = q.Preload("Group")
 
-		if err := q.Find(&items).Error; err != nil {
+		if err := q.Order("position ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -57,7 +57,18 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 			return err
 		}
 
+		var maxPos *float64
+		c.DB.Model(new(models.Task)).
+			Where("group_id = ?", item.GroupID).
+			Select("MAX(position)").
+			Scan(&maxPos)
+		pos := 1000.0
+		if maxPos != nil {
+			pos = *maxPos + 1000
+		}
+
 		item.CreatedByID = &uid
+		item.Position = pos
 
 		if err := c.DB.Create(item).Error; err != nil {
 			return err
@@ -89,6 +100,73 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		return c.AuditWrite(item.ID, uid, "Изменение")
 	}))
+	
+	rgroup.PATCH("/:id/move", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		var req struct {
+			GroupID string  `json:"group_id"`
+			PrevID  *string `json:"prev_id"`
+			NextID  *string `json:"next_id"`
+		}
+		if err := ctx.ShouldBindJSON(&req); err != nil {
+			return err
+		}
+		taskID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
+		err = c.DB.Transaction(func(tx *gorm.DB) error {
+			var pos float64
+			var prev, next models.Task
+
+			switch {
+			case req.PrevID != nil && req.NextID != nil:
+				if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
+					return err
+				}
+				if err := tx.Select("position").Where("id = ?", *req.NextID).First(&next).Error; err != nil {
+					return err
+				}
+				pos = (prev.Position + next.Position) / 2
+				if next.Position-prev.Position < 0.001 {
+					if err := reindexGroup(tx, req.GroupID); err != nil {
+						return err
+					}
+					if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
+						return err
+					}
+					if err := tx.Select("position").Where("id = ?", *req.NextID).First(&next).Error; err != nil {
+						return err
+					}
+					pos = (prev.Position + next.Position) / 2
+				}
+			case req.PrevID != nil:
+				if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
+					return err
+				}
+				pos = prev.Position + 1000
+			case req.NextID != nil:
+				if err := tx.Select("position").Where("id = ?", *req.NextID).First(&next).Error; err != nil {
+					return err
+				}
+				pos = next.Position - 1000
+			default:
+				pos = 1000
+			}
+
+			return tx.Model(new(models.Task)).
+				Where("id = ?", taskID).
+				Updates(map[string]any{"group_id": req.GroupID, "position": pos}).Error
+		})
+
+		if err != nil {
+			return err
+		}
+
+		ctx.JSON(http.StatusOK, gin.H{"moved": true})
+
+		return c.AuditWrite(taskID, uid, "Перемещение")
+	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.Task
@@ -108,4 +186,22 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		return c.AuditWrite(item.ID, uid, "Удаление")
 	}))
 	return c
+}
+
+func reindexGroup(tx *gorm.DB, groupID string) error {
+	var ids []uuid.UUID
+	if err := tx.Model(new(models.Task)).
+		Where("group_id = ?", groupID).
+		Order("position ASC").
+		Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	for i, id := range ids {
+		if err := tx.Model(new(models.Task)).
+			Where("id = ?", id).
+			Update("position", float64(i+1)*1000).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

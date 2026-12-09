@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { VueDraggable } from 'vue-draggable-plus'
 import { api } from '@/api/client'
 import TaskCreate from '../tasks/Create.vue';
 import TaskShow from '../tasks/Show.vue';
@@ -67,12 +68,45 @@ function openTask(task: Task) {
   showOpen.value = true
 }
 
+async function saveTask({data, oldIndex, newIndex}: {data: Task, oldIndex: number, newIndex: number}) {
+  console.log('saveTask', data.group_id, props.group.id, oldIndex, newIndex)
+  try {
+    if (typeof newIndex !== 'number' || !Array.isArray(tasks.value) || tasks.value.length === 0)
+      return
+    if (data.group_id !== props.group.id || oldIndex !== newIndex) {
+      let prev_id, next_id
+      const tnext = tasks.value[newIndex + 1], tprev = tasks.value[newIndex - 1]
+      if(tnext)
+        next_id = tnext.id
+      if(tprev)
+        prev_id = tprev.id
+      await api(`/tasks/${data.id}/move`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          group_id: props.group.id,
+          next_id,
+          prev_id
+        })
+      })
+    }
+  } catch (e) {
+    console.log(e)
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  } finally {
+    saving.value = false
+  }
+}
+
 onMounted(load)
 defineExpose({ reload: load })
 </script>
 
 <template>
-  <UCard class="w-72 shrink-0 m-2" :ui="{body: 'sm:px-4 sm:py-2 px-4 py-2'}">
+  <UCard class="w-72 shrink-0 m-2" :ui="{body: 'sm:px-4 sm:py-2 px-4 py-2 h-full'}">
     <template #header>
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-start gap-1 shrink-0">
@@ -92,21 +126,19 @@ defineExpose({ reload: load })
       </div>
     </template>
 
-    <div v-if="loading" class="space-y-2">
-      <USkeleton class="h-16 w-full" />
-      <USkeleton class="h-16 w-full" />
-    </div>
-    <UScrollArea v-else-if="tasks.length" orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
-      <UCard v-for="task in tasks" :key="task.id" variant="subtle"
-        :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}"
-        @click="openTask(task)">
-        <p class="text-sm font-medium">{{ task.title }}</p>
-        <p v-if="task.deadline" class="text-xs text-muted mt-1">
-          до {{ new Date(task.deadline).toLocaleDateString('ru-RU') }}
-        </p>
-      </UCard>
+    <UScrollArea orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
+      <VueDraggable v-model="tasks" group="tasks" ghost-class="opacity-30" class="h-full"
+        :animation="150" @add="saveTask" @end="saveTask">
+        <UCard v-for="task in tasks" :key="task.id" variant="subtle"
+          :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}"
+          @click="openTask(task)">
+          <p class="text-sm font-medium">{{ task.title }}</p>
+          <p v-if="task.deadline" class="text-xs text-muted mt-1">
+            до {{ new Date(task.deadline).toLocaleDateString('ru-RU') }}
+          </p>
+        </UCard>
+      </VueDraggable>
     </UScrollArea>
-    <p v-else class="text-sm text-muted">Задач пока нет</p>
   </UCard>
 
   <UModal v-model:open="editOpen" title="Переименовать колонку">
