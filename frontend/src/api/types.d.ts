@@ -1,0 +1,1 @@
+type WsHandler = (data: any) => void

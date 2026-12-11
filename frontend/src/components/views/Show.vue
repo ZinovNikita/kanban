@@ -4,8 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
-import Group from '../groups/Group.vue'
-import Members from './Members.vue'
+import Group from '@/components/groups/Group.vue'
+import Members from '@/components/views/Members.vue'
 
 const toast = useToast()
 const router = useRouter()

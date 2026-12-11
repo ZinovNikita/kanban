@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { api } from '../../api/client'
+import { api } from '@/api/client'
 
 const toast = useToast()
 const router = useRouter()

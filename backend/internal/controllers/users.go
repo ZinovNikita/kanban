@@ -11,16 +11,21 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"backend/internal/auth"
 	"backend/internal/models"
+	"backend/internal/ws"
 )
 
 type UserController struct {
 	BaseController[models.User]
 }
 
-func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
+func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserController {
 	c := &UserController{
-		BaseController: BaseController[models.User]{DB: db},
+		BaseController: BaseController[models.User]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	c.Seed(func() error {
@@ -33,25 +38,14 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 	})
 
 	rgroup.GET("/me", func(ctx *gin.Context) {
-		raw, err := ctx.Cookie(sessionCookieName)
-		if err != nil || raw == "" {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
-			return
-		}
-		id, err := uuid.Parse(raw)
+		uid, err := auth.CheckSession(ctx, c.DB)
 		if err != nil {
 			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
 			return
 		}
 
-		var session models.Session
-		if err := c.DB.First(&session, "id = ? AND expires_at > ?", id, time.Now()).Error; err != nil {
-			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "сессия истекла"})
-			return
-		}
-
 		var user models.User
-		if err := c.DB.First(&user, "id = ?", session.UserID).Error; err != nil {
+		if err := c.DB.First(&user, "id = ?", uid).Error; err != nil {
 			ctx.JSON(http.StatusUnauthorized, gin.H{"error": "не авторизован"})
 			return
 		}
@@ -134,7 +128,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 
 		session := models.Session{
 			UserID:    user.ID,
-			ExpiresAt: time.Now().Add(sessionTTL),
+			ExpiresAt: time.Now().Add(SessionTTL),
 		}
 
 		err := c.DB.Create(&session).Error
@@ -144,13 +138,13 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 		}
 		err = c.AuditWrite(user.ID, user.ID, user.ModelName(), "Вход")
 
-		ctx.SetCookie(sessionCookieName, session.ID.String(), int(sessionTTL.Seconds()), "/", "", false, true)
+		ctx.SetCookie(auth.SessionCookieName, session.ID.String(), int(SessionTTL.Seconds()), "/", "", false, true)
 
 		ctx.JSON(http.StatusOK, gin.H{"user": user})
 	})
 
 	rgroup.POST("/logout", func(ctx *gin.Context) {
-		raw, _ := ctx.Cookie(sessionCookieName)
+		raw, _ := ctx.Cookie(auth.SessionCookieName)
 		if raw != "" {
 			id, err := uuid.Parse(raw)
 			if err == nil {
@@ -159,7 +153,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 			err = c.AuditWrite(id, id, "User", "Выход")
 		}
 
-		ctx.SetCookie(sessionCookieName, "", -1, "/", "", false, true)
+		ctx.SetCookie(auth.SessionCookieName, "", -1, "/", "", false, true)
 		ctx.JSON(http.StatusOK, gin.H{"logged_out": true})
 	})
 	return c

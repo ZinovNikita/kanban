@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"backend/internal/models"
+	"backend/internal/ws"
 	"errors"
 	"net/http"
 
@@ -15,9 +16,12 @@ type ViewController struct {
 	BaseController[models.View]
 }
 
-func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
+func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewController {
 	c := &ViewController{
-		BaseController: BaseController[models.View]{DB: db},
+		BaseController: BaseController[models.View]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	c.Seed(func() error {

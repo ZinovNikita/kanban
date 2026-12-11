@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"backend/internal/models"
+	"backend/internal/ws"
 	"errors"
 	"net/http"
 
@@ -15,9 +16,12 @@ type GroupController struct {
 	BaseController[models.Group]
 }
 
-func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
+func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *GroupController {
 	c := &GroupController{
-		BaseController: BaseController[models.Group]{DB: db},
+		BaseController: BaseController[models.Group]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	c.Seed(func() error {

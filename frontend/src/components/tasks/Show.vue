@@ -3,7 +3,7 @@ import { ref, watch } from 'vue'
 import type { TimelineItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
-import Markdown from '../app/Markdown.vue'
+import Markdown from '@/components/app/Markdown.vue'
 
 const toast = useToast()
 const auth = useAuthStore()

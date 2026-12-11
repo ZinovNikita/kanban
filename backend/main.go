@@ -25,19 +25,22 @@ func main() {
 	if err != nil {
 		panic("миграция не прошла: " + err.Error())
 	}
-
 	r := gin.Default()
-	api := r.Group("/api")
-	controllers.NewAuditController(api.Group("/audit"), db)
-	controllers.NewUserController(api.Group("/users"), db)
-	controllers.NewViewController(api.Group("/views"), db)
-	controllers.NewGroupController(api.Group("/groups"), db)
-	controllers.NewTaskController(api.Group("/tasks"), db)
-	controllers.NewAccessController(api.Group("/access"), db)
-	controllers.NewCommentController(api.Group("/comments"), db)
 
 	hub := ws.NewHub()
-	r.GET("/ws", hub.HandleConnect)
+
+	r.GET("/ws", func(ctx *gin.Context) {
+		hub.HandleConnect(ctx, db)
+	})
+
+	api := r.Group("/api")
+	controllers.NewAuditController(api.Group("/audit"), db, hub)
+	controllers.NewUserController(api.Group("/users"), db, hub)
+	controllers.NewViewController(api.Group("/views"), db, hub)
+	controllers.NewGroupController(api.Group("/groups"), db, hub)
+	controllers.NewTaskController(api.Group("/tasks"), db, hub)
+	controllers.NewAccessController(api.Group("/access"), db, hub)
+	controllers.NewCommentController(api.Group("/comments"), db, hub)
 
 	port := os.Getenv("PORT")
 	r.Run(":" + port)

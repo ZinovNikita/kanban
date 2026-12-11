@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"backend/internal/models"
+	"backend/internal/ws"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -13,9 +14,12 @@ type CommentController struct {
 	BaseController[models.Comment]
 }
 
-func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB) *CommentController {
+func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *CommentController {
 	c := &CommentController{
-		BaseController: BaseController[models.Comment]{DB: db},
+		BaseController: BaseController[models.Comment]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {

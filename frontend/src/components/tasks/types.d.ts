@@ -13,6 +13,7 @@ interface Task {
 interface Comment {
   id: string
   task_id: string
+  task: Task
   comment: string
   created_at: string
   created_by: User

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api } from '@/api/client'
-import Markdown from '../app/Markdown.vue'
-import Search from '../app/Search.vue'
+import Markdown from '@/components/app/Markdown.vue'
+import Search from '@/components/app/Search.vue'
 
 const toast = useToast()
 const props = defineProps<{

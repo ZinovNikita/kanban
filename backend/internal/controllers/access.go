@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"backend/internal/models"
+	"backend/internal/ws"
 	"errors"
 	"net/http"
 
@@ -14,9 +15,12 @@ type AccessController struct {
 	BaseController[models.Access]
 }
 
-func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController {
+func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *AccessController {
 	c := &AccessController{
-		BaseController: BaseController[models.Access]{DB: db},
+		BaseController: BaseController[models.Access]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {

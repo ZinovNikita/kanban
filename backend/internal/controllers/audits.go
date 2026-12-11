@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"backend/internal/models"
+	"backend/internal/ws"
 	"errors"
 	"net/http"
 
@@ -14,9 +15,12 @@ type AuditController struct {
 	BaseController[models.Audit]
 }
 
-func NewAuditController(rgroup *gin.RouterGroup, db *gorm.DB) *AuditController {
+func NewAuditController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *AuditController {
 	c := &AuditController{
-		BaseController: BaseController[models.Audit]{DB: db},
+		BaseController: BaseController[models.Audit]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	rgroup.GET("/:model_name/:entity_id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {

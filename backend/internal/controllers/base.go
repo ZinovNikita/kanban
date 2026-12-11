@@ -9,47 +9,28 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"backend/internal/auth"
 	"backend/internal/models"
-)
-
-const (
-	sessionCookieName = "session_token"
-	sessionTTL        = 7 * 24 * time.Hour
+	"backend/internal/ws"
 )
 
 type BaseController[T any] struct {
-	DB           *gorm.DB
-	BeforeCreate func(c *gin.Context, item *T) error
-	BeforeUpdate func(c *gin.Context, item T, patch *T) error
-	BeforeDelete func(c *gin.Context, item T) error
+	DB  *gorm.DB
+	Hub *ws.Hub
 }
 
 type ControllerHandler[T any] func(c *gin.Context, uid uuid.UUID) error
 type ControllerSeed[T any] func() error
 
-func (b *BaseController[T]) CurrentUserID(c *gin.Context) (uuid.UUID, error) {
-	raw, err := c.Cookie(sessionCookieName)
-	if err != nil || raw == "" {
-		return uuid.Nil, err
-	}
-
-	id, err := uuid.Parse(raw)
-	if err != nil {
-		return uuid.Nil, err
-	}
-
-	var session models.Session
-	if err := b.DB.First(&session, "id = ? AND expires_at > ?", id, time.Now()).Error; err != nil {
-		return uuid.Nil, err
-	}
-	return session.UserID, nil
-}
+const (
+	SessionTTL = 7 * 24 * time.Hour
+)
 
 func (b *BaseController[T]) AddHandler(fn ControllerHandler[T]) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		uid, err := b.CurrentUserID(c)
+		uid, err := auth.CheckSession(c, b.DB)
 		if err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+			c.AbortWithStatus(http.StatusUnauthorized)
 			return
 		}
 

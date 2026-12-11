@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { api } from '@/api/client'
-import TaskCreate from '../tasks/Create.vue';
-import TaskShow from '../tasks/Show.vue';
+import { wsBus } from '@/api/wsBus.ts';
+import TaskCreate from '@/components/tasks/Create.vue';
+import TaskShow from '@/components/tasks/Show.vue';
+
 
 const toast = useToast()
 const props = defineProps<{
@@ -22,6 +24,16 @@ const saving = ref(false)
 
 const addOpen = ref(false)
 const showOpen = ref(false)
+
+const offMove = wsBus.on('task_moved', (payload: { task_id: string, group_id: string, message: string }) => {
+  if (payload.group_id === props.group.id) {
+    load()
+    toast.add({
+      title: 'Внесены изменения',
+      description: payload.message
+    })
+  }
+})
 
 async function load() {
   loading.value = true
@@ -104,6 +116,7 @@ async function saveTask({data, oldIndex, newIndex}: {data: Task, oldIndex: numbe
 }
 
 onMounted(load)
+onUnmounted(() => { offMove() })
 defineExpose({ reload: load })
 </script>
 

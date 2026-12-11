@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import type { ButtonProps, CardProps } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
-import Page from '../app/Page.vue'
+import Page from '@/components/app/Page.vue'
 
 const toast = useToast()
 const router = useRouter()

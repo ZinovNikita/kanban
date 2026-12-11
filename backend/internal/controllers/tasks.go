@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"backend/internal/models"
+	"backend/internal/ws"
 	"errors"
 	"net/http"
 
@@ -14,9 +15,12 @@ type TaskController struct {
 	BaseController[models.Task]
 }
 
-func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
+func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskController {
 	c := &TaskController{
-		BaseController: BaseController[models.Task]{DB: db},
+		BaseController: BaseController[models.Task]{
+			DB:  db,
+			Hub: hub,
+		},
 	}
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -169,6 +173,10 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		}
 
 		ctx.JSON(http.StatusOK, gin.H{"moved": true})
+		c.Hub.SendTo(uid, "task_moved", map[string]any{
+			"task_id":  item.ID,
+			"group_id": item.GroupID,
+		}, item.CreatedByID, item.ExecutorID)
 
 		return c.AuditWrite(taskID, uid, item.ModelName(), "Перемещение")
 	}))

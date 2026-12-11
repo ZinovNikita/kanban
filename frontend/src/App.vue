@@ -1,13 +1,26 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import AppHeader from './components/app/Header.vue';
+import { wsBus } from '@/api/wsBus.ts'
+import AppHeader from '@/components/app/Header.vue';
 
+const toast = useToast()
 const auth = useAuthStore()
 
 onMounted(() => {
   auth.fetchMe()
 })
+
+const offComment = wsBus.on('comment_created', (c: Comment) => {
+  toast.add({
+    title: 'Новый комментарий',
+    description: `${c.created_by.name} оставил комментарий к «${c.task.title}»`,
+    icon: 'i-lucide-message-circle',
+    color: 'info'
+  })
+})
+
+onUnmounted(() => { offComment() })
 </script>
 
 <template>
