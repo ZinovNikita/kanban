@@ -34,6 +34,8 @@ services:
     container_name: backend
     environment:
       - PORT=8080
+      - ADMIN_EMAIL=${POSTGRES_USER}
+      - ADMIN_NAME=${POSTGRES_USER}
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
     volumes:
       - ./backend:/app

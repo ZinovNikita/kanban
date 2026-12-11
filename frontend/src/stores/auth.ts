@@ -2,21 +2,25 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { api } from '@/api/client'
 
-export interface CurrentUser {
-  id: string
-  name: string
-  email: string
+export interface AuthResponce {
+  user: User
+  inbox_group_id?: string
+  inbox_view_id?: string
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  const user = ref<CurrentUser | null>(null)
+  const user = ref<User | null>(null)
+  const inbox_group_id = ref<string>()
+  const inbox_view_id = ref<string>()
   // кука HttpOnly недоступна JS, поэтому факт авторизации узнаём у бэкенда
   const initialized = ref(false)
 
   async function fetchMe() {
     try {
-      const res = await api<{ user: CurrentUser }>('/users/me')
+      const res = await api<AuthResponce>('/users/me')
       user.value = res.user
+      inbox_group_id.value = res.inbox_group_id
+      inbox_view_id.value = res.inbox_view_id
     } catch {
       user.value = null // 401 — не авторизован
     } finally {
@@ -25,7 +29,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(loginValue: string, password: string) {
-    const res = await api<{ user: CurrentUser }>('/users/login', {
+    const res = await api<AuthResponce>('/users/login', {
       method: 'POST',
       body: JSON.stringify({ login: loginValue, password }),
     })
@@ -49,5 +53,5 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  return { user, initialized, fetchMe, login, register, logout }
+  return { user, inbox_group_id, inbox_view_id, initialized, fetchMe, login, register, logout }
 })

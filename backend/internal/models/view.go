@@ -1,11 +1,15 @@
 package models
 
+import "github.com/google/uuid"
+
 // Доска/Представление
 type View struct {
 	BaseModel
-	Name 			string 		 `gorm:"size:200;not null" json:"name"`
+	Name string `gorm:"size:200;not null" json:"name"`
 }
 
-func (View) ModelName() string{
+func (View) ModelName() string {
 	return "View"
 }
+
+var InboxViewID = uuid.UUID{0x49, 0x6e, 0x62, 0x6f, 0x78, 0x56, 0x40, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00} // InboxView в байтах

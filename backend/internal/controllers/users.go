@@ -2,12 +2,14 @@ package controllers
 
 import (
 	"net/http"
+	"os"
 	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"backend/internal/models"
 )
@@ -20,6 +22,15 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 	c := &UserController{
 		BaseController: BaseController[models.User]{DB: db},
 	}
+
+	c.Seed(func() error {
+		admin := models.User{
+			ID:    models.UserAdminID,
+			Name:  os.Getenv("ADMIN_NAME"),
+			Email: os.Getenv("ADMIN_EMAIL"),
+		}
+		return c.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&admin).Error
+	})
 
 	rgroup.GET("/me", func(ctx *gin.Context) {
 		raw, err := ctx.Cookie(sessionCookieName)
@@ -45,7 +56,11 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 			return
 		}
 
-		ctx.JSON(http.StatusOK, gin.H{"user": user})
+		ctx.JSON(http.StatusOK, gin.H{
+			"user":           user,
+			"inbox_group_id": models.InboxGroupID,
+			"inbox_view_id":  models.InboxViewID,
+		})
 	})
 
 	rgroup.GET("/search", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -58,7 +73,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 			return err
 		}
 
-		ctx.JSON(http.StatusOK, gin.H{ "items": items })
+		ctx.JSON(http.StatusOK, gin.H{"items": items})
 		return nil
 	}))
 
@@ -81,8 +96,8 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 		}
 
 		user := models.User{
-			Name: req.Name,
-			Email: req.Email,
+			Name:     req.Name,
+			Email:    req.Email,
 			Password: string(hash),
 		}
 
@@ -93,7 +108,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 
 		ctx.JSON(http.StatusCreated, gin.H{"user": user})
 
-		err = c.AuditWrite(user.ID, user.ID, "Регистрация")
+		err = c.AuditWrite(user.ID, user.ID, user.ModelName(), "Регистрация")
 	})
 
 	rgroup.POST("/login", func(ctx *gin.Context) {
@@ -127,7 +142,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		err = c.AuditWrite(user.ID, user.ID, "Вход")
+		err = c.AuditWrite(user.ID, user.ID, user.ModelName(), "Вход")
 
 		ctx.SetCookie(sessionCookieName, session.ID.String(), int(sessionTTL.Seconds()), "/", "", false, true)
 
@@ -141,7 +156,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB) *UserController {
 			if err == nil {
 				c.DB.Delete(&models.Session{}, "id = ?", id)
 			}
-			err = c.AuditWrite(id, id, "Выход")
+			err = c.AuditWrite(id, id, "User", "Выход")
 		}
 
 		ctx.SetCookie(sessionCookieName, "", -1, "/", "", false, true)

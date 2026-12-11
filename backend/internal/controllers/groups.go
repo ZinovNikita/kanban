@@ -1,12 +1,14 @@
 package controllers
 
 import (
-	"net/http"
+	"backend/internal/models"
 	"errors"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"backend/internal/models"
+	"gorm.io/gorm/clause"
 )
 
 type GroupController struct {
@@ -17,6 +19,18 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 	c := &GroupController{
 		BaseController: BaseController[models.Group]{DB: db},
 	}
+
+	c.Seed(func() error {
+		inbox := models.Group{
+			BaseModel: models.BaseModel{
+				ID:          models.InboxGroupID,
+				CreatedByID: &models.UserAdminID,
+			},
+			ViewID: models.InboxViewID,
+			Name:   "Мусорка",
+		}
+		return c.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&inbox).Error
+	})
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Group))
@@ -71,13 +85,17 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 
 		ctx.JSON(http.StatusCreated, item)
 
-		return c.AuditWrite(item.ID, uid, "Создание")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Создание")
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.Group
 		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
 			return err
+		}
+
+		if item.ID == models.InboxGroupID {
+			return errors.New("Мусорку изменить нельзя")
 		}
 
 		patch := new(models.Group)
@@ -93,13 +111,17 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 
 		ctx.JSON(http.StatusOK, item)
 
-		return c.AuditWrite(item.ID, uid, "Изменение")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Изменение")
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.Group
 		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
 			return errors.New("запись не найдена")
+		}
+
+		if item.ID == models.InboxGroupID {
+			return errors.New("Мусорку удалить нельзя")
 		}
 
 		item.UpdatedByID = &uid
@@ -111,7 +133,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB) *GroupController {
 
 		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
 
-		return c.AuditWrite(item.ID, uid, "Удаление")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Удаление")
 	}))
 
 	return c

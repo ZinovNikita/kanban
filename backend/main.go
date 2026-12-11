@@ -1,12 +1,13 @@
 package main
 
 import (
-	"os"
-	"github.com/gin-gonic/gin"
-	"backend/internal/database"
 	"backend/internal/controllers"
+	"backend/internal/database"
 	"backend/internal/models"
 	"backend/internal/ws"
+	"os"
+
+	"github.com/gin-gonic/gin"
 )
 
 func main() {

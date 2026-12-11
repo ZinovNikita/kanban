@@ -1,12 +1,14 @@
 package controllers
 
 import (
-	"net/http"
+	"backend/internal/models"
 	"errors"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"backend/internal/models"
+	"gorm.io/gorm/clause"
 )
 
 type ViewController struct {
@@ -17,6 +19,17 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 	c := &ViewController{
 		BaseController: BaseController[models.View]{DB: db},
 	}
+
+	c.Seed(func() error {
+		inbox := models.View{
+			BaseModel: models.BaseModel{
+				ID:          models.InboxViewID,
+				CreatedByID: &models.UserAdminID,
+			},
+			Name: "Мусорка",
+		}
+		return c.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&inbox).Error
+	})
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.View))
@@ -66,13 +79,17 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 
 		ctx.JSON(http.StatusCreated, item)
 
-		return c.AuditWrite(item.ID, uid, "Создание")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Создание")
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.View
 		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
 			return err
+		}
+
+		if item.ID == models.InboxViewID {
+			return errors.New("Мусорку изменить нельзя")
 		}
 
 		patch := new(models.View)
@@ -88,7 +105,7 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 
 		ctx.JSON(http.StatusOK, item)
 
-		return c.AuditWrite(item.ID, uid, "Изменение")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Изменение")
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -97,18 +114,44 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 			return errors.New("запись не найдена")
 		}
 
-		item.UpdatedByID = &uid
-
-		result := c.DB.Delete(new(models.View), "id = ?", ctx.Param("id"))
-		if result.Error != nil {
-			return result.Error
+		if item.ID == models.InboxViewID {
+			return errors.New("Мусорку удалить нельзя")
 		}
 
-		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
+		item.UpdatedByID = &uid
 
-		return c.AuditWrite(item.ID, uid, "Удаление")
+		return c.DB.Transaction(func(db *gorm.DB) error {
+			var groups []models.Group
+			if err := db.Where("view_id = ?", item.ID).Find(&groups).Error; err != nil {
+				return err
+			}
+			for _, g := range groups {
+				var tasks []models.Task
+				if err := db.Where("group_id = ?", g.ID).Find(&tasks).Error; err != nil {
+					return err
+				}
+				for _, t := range tasks {
+					if err := db.Model(new(models.Task)).Where("id = ?", t.ID).Update("group_id", models.InboxGroupID).Error; err != nil {
+						return err
+					}
+					if err := c.AuditWrite(t.ID, uid, t.ModelName(), "Перенос в Мусорку"); err != nil {
+						return err
+					}
+				}
+				if err := db.Delete(new(models.Group), "id = ?", g.ID).Error; err != nil {
+					return err
+				}
+				if err := c.AuditWrite(g.ID, uid, g.ModelName(), "Удаление"); err != nil {
+					return err
+				}
+			}
+			if err := db.Delete(new(models.View), "id = ?", item.ID).Error; err != nil {
+				return err
+			}
+			ctx.JSON(http.StatusOK, gin.H{"deleted": true})
+			return c.AuditWrite(item.ID, uid, item.ModelName(), "Удаление")
+		})
 	}))
 
 	return c
 }
-

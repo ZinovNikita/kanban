@@ -1,12 +1,13 @@
 package controllers
 
 import (
-	"net/http"
+	"backend/internal/models"
 	"errors"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"backend/internal/models"
 )
 
 type AccessController struct {
@@ -20,20 +21,15 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Access))
+		var items []models.Access
 		viewID := ctx.Query("view_id")
 		if len(viewID) > 0 {
 			q = q.Where("view_id = ?", viewID)
+			q = q.Preload("User")
 		}
 		userID := ctx.Query("user_id")
 		if len(userID) > 0 {
 			q = q.Where("user_id = ?", userID)
-		}
-
-		var items []models.Access
-		if len(viewID) > 0 {
-			q = q.Preload("User")
-		}
-		if len(userID) > 0 {
 			q = q.Preload("View")
 		}
 		if err := q.Find(&items).Error; err != nil {
@@ -90,4 +86,3 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController
 
 	return c
 }
-

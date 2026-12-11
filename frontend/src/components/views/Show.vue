@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
+import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import Group from '../groups/Group.vue'
 import Members from './Members.vue'
 
 const toast = useToast()
+const router = useRouter()
 const route = useRoute()
+const auth = useAuthStore()
 const viewId = computed(() => route.params.id as string)
 
 const view = ref<View | null>((history.state?.view as View) ?? null)
@@ -17,31 +20,40 @@ const loading = ref(false)
 
 const addOpen = ref(false)
 const usersOpen = ref(false)
+const isOwner = ref(false)
 const newName = ref('')
 const saving = ref(false)
+const deleteOpen = ref(false)
 
-const pageButtons = ref<ButtonProps[]>([
-  {
-    label: 'Добавить колонку',
-    icon: 'i-lucide-plus',
-    onClick: () => {
-      addOpen.value = true
-    }
-  },
-  {
-    label: 'Пользователи',
-    icon: 'i-lucide-users',
-    onClick: () => {
-      usersOpen.value = true
-    }
+const pageButtons = computed<ButtonProps[]>(() => {
+  const buttons: ButtonProps[] = [
+    {
+      label: 'Пользователи',
+      icon: 'i-lucide-users',
+      onClick: () => { usersOpen.value = true },
+    },
+  ]
+  if (isOwner.value) {
+    buttons.unshift({
+      label: 'Добавить колонку',
+      icon: 'i-lucide-plus',
+      onClick: () => { addOpen.value = true },
+    })
+    buttons.push({
+      label: 'Удалить эту доску',
+      icon: 'i-lucide-app-window-x',
+      onClick: () => { deleteOpen.value = true },
+    })
   }
-])
+  return buttons
+})
 
 onMounted(async () => {
 	if (!view.value) {
 		loading.value = true
 		try {
 			view.value = await api<View>(`/views/${viewId.value}`)
+      isOwner.value = view.value.created_by_id === auth.user?.id
 		} catch (e) {
       toast.add({
         title: 'Ошибка',
@@ -104,13 +116,31 @@ async function addGroup() {
     saving.value = false
   }
 }
+async function deleteView() {
+  if (!newName.value.trim()) return
+  saving.value = true
+  try {
+    await api(`/views/${viewId.value}`, { method: 'DELETE' })
+    deleteOpen.value = false
+    router.push({ path: '/' })
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 <template>
   <Page :title="view?.name" :links="pageButtons">
     <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
-      <Group v-for="col in groups" :group="col" :key="col.id"/>
+      <Group v-for="col in groups" :group="col" :can-edit="isOwner" :key="col.id"/>
     </UScrollArea>
   </Page>
+
+  <Members v-model:open="usersOpen" :can-edit="isOwner" :view-id="viewId" />
 
   <UModal v-model:open="addOpen" title="Новая колонка">
     <template #body>
@@ -124,6 +154,16 @@ async function addGroup() {
     </template>
   </UModal>
 
-  <Members v-model:open="usersOpen" :view-id="viewId" />
+  <UModal v-model:open="deleteOpen" title="Вы уверены что хотите удалить доску">
+    <template #body>
+      При удалении доски, все задачи будут перенесены в "Мусорку"
+    </template>
+    <template #footer>
+      <UButton variant="ghost" @click="deleteOpen = false">Отмена</UButton>
+      <UButton :loading="saving" @click="deleteView">
+        Удалить
+      </UButton>
+    </template>
+  </UModal>
 
 </template>

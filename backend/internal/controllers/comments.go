@@ -1,12 +1,12 @@
 package controllers
 
 import (
+	"backend/internal/models"
 	"net/http"
-	"fmt"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"backend/internal/models"
 )
 
 type CommentController struct {
@@ -19,7 +19,6 @@ func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB) *CommentControll
 	}
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		fmt.Println(">>> COMMENTS HANDLER HIT2")
 		q := c.DB.Model(new(models.Comment))
 		id := ctx.Query("task_id")
 		if len(id) > 0 {
@@ -31,14 +30,6 @@ func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB) *CommentControll
 
 		if err := q.Find(&items).Error; err != nil {
 			return err
-		}
-		
-		for _, it := range items {
-			if it.CreatedBy != nil {
-				fmt.Printf(">>> CreatedBy loaded: %+v\n", it.CreatedBy)
-			} else {
-				fmt.Println(">>> CreatedBy is NIL")
-			}
 		}
 
 		ctx.JSON(http.StatusOK, gin.H{

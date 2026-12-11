@@ -1,12 +1,13 @@
 package controllers
 
 import (
-	"net/http"
+	"backend/internal/models"
 	"errors"
+	"net/http"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"gorm.io/gorm"
-	"backend/internal/models"
 )
 
 type TaskController struct {
@@ -22,7 +23,11 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 		q := c.DB.Model(new(models.Task))
 		id := ctx.Query("group_id")
 		if len(id) > 0 {
-			q = q.Where("group_id = ?", id)
+			if uuid.MustParse(id) == models.InboxGroupID {
+				q = q.Where("group_id = ? and (created_by_id = ? or executor_id = ?)", models.InboxGroupID, uid, uid)
+			} else {
+				q = q.Where("group_id = ?", id)
+			}
 		}
 
 		var items []models.Task
@@ -41,12 +46,11 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 	rgroup.GET("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.Task
-		
-			
+
 		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
 			return err
 		}
-	
+
 		ctx.JSON(http.StatusOK, item)
 		return nil
 	}))
@@ -76,7 +80,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusCreated, item)
 
-		return c.AuditWrite(item.ID, uid, "Создание")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Создание")
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -98,10 +102,11 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusOK, item)
 
-		return c.AuditWrite(item.ID, uid, "Изменение")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Изменение")
 	}))
-	
+
 	rgroup.PATCH("/:id/move", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		var item models.Task
 		var req struct {
 			GroupID string  `json:"group_id"`
 			PrevID  *string `json:"prev_id"`
@@ -154,7 +159,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 				pos = 1000
 			}
 
-			return tx.Model(new(models.Task)).
+			return tx.Model(&item).
 				Where("id = ?", taskID).
 				Updates(map[string]any{"group_id": req.GroupID, "position": pos}).Error
 		})
@@ -165,7 +170,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusOK, gin.H{"moved": true})
 
-		return c.AuditWrite(taskID, uid, "Перемещение")
+		return c.AuditWrite(taskID, uid, item.ModelName(), "Перемещение")
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
@@ -183,7 +188,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB) *TaskController {
 
 		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
 
-		return c.AuditWrite(item.ID, uid, "Удаление")
+		return c.AuditWrite(item.ID, uid, item.ModelName(), "Удаление")
 	}))
 	return c
 }

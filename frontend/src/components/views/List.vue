@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted, h, resolveComponent } from 'vue'
-import type { TableColumn, ButtonProps } from '@nuxt/ui'
-import { useAuthStore } from '@/stores/auth'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import type { ButtonProps, CardProps } from '@nuxt/ui'
+import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import Page from '../app/Page.vue'
 
@@ -10,38 +10,29 @@ const toast = useToast()
 const router = useRouter()
 const auth = useAuthStore()
 
-const items = ref<View[]>([])
 const loading = ref(false)
+const items = ref<CardProps[]>([])
+const itemsMember = ref<CardProps[]>([])
+const inbox = ref<CardProps[]>([])
 
 const isCreateOpen = ref(false)
 const newName = ref('')
 const createError = ref('')
 const creating = ref(false)
 
-const columns: TableColumn<View>[] = [
-  {
-    accessorKey: 'name',
-    header: 'Название',
-    cell: ({ row }) => {
-      const view = row.original
-      return h('a', {
-        href: `/views/${view.id}`,
-        class: 'font-medium text-highlighted hover:underline',
-        onClick: (e: MouseEvent) => {
-          e.preventDefault()
-          openView(view)
-        },
-      }, () => view.name)
+function toCards(views: View[], icon: string): CardProps[] {
+  return views.map(view => ({
+    title: view.name,
+    description: formatDate(view.created_at),
+    icon,
+    //variant: '',
+    to: `/views/${view.id}`,
+    onClick: (e: MouseEvent) => {
+      e.preventDefault()
+      openView(view)
     }
-  },
-  {
-    accessorKey: 'created_at',
-    header: 'Дата создания',
-    cell: ({ row }) => {
-      return h('span', {}, formatDate(row.original.created_at))
-    }
-  }
-]
+  }))
+}
 
 const pageButtons = ref<ButtonProps[]>([
   {
@@ -75,8 +66,12 @@ const formatDate = (isoString: string): string => {
 async function load() {
   loading.value = true
   try {
-    const resp = await api<{ items: View[] }>('/views')
-    items.value = resp.items
+    const rv = await api<{ items: View[] }>('/views')
+    items.value = toCards(rv.items, 'i-lucide-user-round-star')
+    const ra = await api<{ items: Access[] }>(`/access?user_id=${auth.user?.id}`)
+    itemsMember.value = toCards(ra.items.map(({view}) => view), 'i-lucide-user-round-plus')
+    const ri = await api<View>(`/views/${auth.inbox_view_id}`)
+    inbox.value = toCards([ri], 'i-lucide-user-round-plus')
   } catch (e) {
     toast.add({
       title: 'Ошибка',
@@ -112,9 +107,18 @@ async function create() {
 
 <template>
   <Page title="Доски" :links="pageButtons">
-    <UTable :columns="columns" :data="items" :loading="loading">
-      <template #empty>Нет досок</template>
-    </UTable>
+    <h2 class="text-xl mb-2 font-bold">Я Владелец</h2>
+    <UPageGrid>
+      <UPageCard v-for="(card, index) in items" :key="'owner-'+index" v-bind="card" />
+    </UPageGrid>
+    <h2 class="text-xl mb-2 font-bold">Я Участник</h2>
+    <UPageGrid>
+      <UPageCard v-for="(card, index) in itemsMember" :key="'member-'+index" v-bind="card" />
+    </UPageGrid>
+    <h2 class="text-xl mb-2 font-bold">Мусорка</h2>
+    <UPageGrid>
+      <UPageCard v-for="(card, index) in inbox" :key="'inbox-'+index" v-bind="card" />
+    </UPageGrid>
   </Page>
   <UModal v-model:open="isCreateOpen" title="Создать доску">
     <template #body>

@@ -5,7 +5,8 @@ import { api } from '@/api/client'
 
 const toast = useToast()
 const props = defineProps<{
-  viewId: string
+  viewId: string,
+  canEdit: boolean
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
@@ -70,12 +71,12 @@ const memberColumns: TableColumn<Access>[] = [
 <template>
   <UModal v-model:open="open" title="Пользователи доски" class="max-w-xl">
     <template #body>
-      <UFieldGroup class="w-full">
+      <UFieldGroup v-if="canEdit" class="w-full">
         <Search v-model:value="picked" path="/users/search" :map-items="(u: User) => ({ label: u.name, value: u.id })"/>
         <UButton color="neutral" variant="subtle" icon="i-lucide-user-plus" @click="onPick" />
       </UFieldGroup>
       <UTable :data="members" :columns="memberColumns" :loading="membersLoading">
-        <template #actions-cell="{ row }">
+        <template v-if="canEdit" #actions-cell="{ row }">
           <UButton icon="i-lucide-user-minus" size="xs" variant="ghost" color="error" @click="removeUser(row.original.id)"/>
         </template>
       </UTable>

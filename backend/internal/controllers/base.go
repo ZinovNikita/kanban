@@ -1,9 +1,9 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 	"time"
-	"errors"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -17,20 +17,15 @@ const (
 	sessionTTL        = 7 * 24 * time.Hour
 )
 
-type FilterRule struct {
-	Column string
-	Op     string
-}
-
 type BaseController[T any] struct {
-	DB *gorm.DB
+	DB           *gorm.DB
 	BeforeCreate func(c *gin.Context, item *T) error
 	BeforeUpdate func(c *gin.Context, item T, patch *T) error
 	BeforeDelete func(c *gin.Context, item T) error
-	ListFilter 	 map[string]FilterRule
 }
 
 type ControllerHandler[T any] func(c *gin.Context, uid uuid.UUID) error
+type ControllerSeed[T any] func() error
 
 func (b *BaseController[T]) CurrentUserID(c *gin.Context) (uuid.UUID, error) {
 	raw, err := c.Cookie(sessionCookieName)
@@ -69,10 +64,17 @@ func (b *BaseController[T]) AddHandler(fn ControllerHandler[T]) gin.HandlerFunc 
 	}
 }
 
-func (b *BaseController[T]) AuditWrite(eid, uid uuid.UUID, act string) error {
+func (b *BaseController[T]) Seed(fn ControllerSeed[T]) {
+	if err := fn(); err != nil {
+		panic("Seed не прошёл: " + err.Error())
+	}
+}
+
+func (b *BaseController[T]) AuditWrite(eid, uid uuid.UUID, mname, act string) error {
 	audit := new(models.Audit)
 	audit.Action = act
 	audit.EntityID = eid
+	audit.ModelName = mname
 	audit.CreatedByID = &uid
 
 	if err := b.DB.Create(audit).Error; err != nil {
@@ -80,4 +82,3 @@ func (b *BaseController[T]) AuditWrite(eid, uid uuid.UUID, act string) error {
 	}
 	return nil
 }
-

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { TimelineItem } from '@nuxt/ui'
+import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import Markdown from '../app/Markdown.vue'
 
 const toast = useToast()
+const auth = useAuthStore()
 
 const props = defineProps<{
   task?: Task
@@ -15,6 +17,7 @@ const task = ref<Task>()
 const executorItem = ref<SearchItem>()
 const deadline = ref('')
 const loading = ref(false)
+const canEdit = ref(false)
 const comments = ref<TimelineItem[]>([])
 
 const commentsLoading = ref(false)
@@ -33,6 +36,7 @@ watch(open, async (isOpen) => {
       value: task.value.executor.id
     }
   }
+  canEdit.value = task.value.created_by_id === auth.user?.id || task.value.executor_id === auth.user?.id
   await loadComments()
 })
 
@@ -112,14 +116,14 @@ async function addComment() {
       <div v-else-if="task" class="grid grid-cols-2 gap-4">
         <div>
           <UFormField label="Название" required>
-            <UInput v-model="task.title" class="w-full"/>
+            <UInput v-model="task.title" class="w-full" :disabled="!canEdit"/>
           </UFormField>
           <UFormField v-if="task.description" label="Описание">
-            <Markdown :model-value="task.description" />
+            <Markdown :model-value="task.description" :disabled="!canEdit"/>
           </UFormField>
           <div class="grid grid-cols-2 gap-4">
             <UFormField label="Исполнитель">
-              <Search v-model:value="executorItem" path="/users/search" :map-items="(u: User) => ({ label: u.name, value: u.id })"/>
+              <Search v-model:value="executorItem" :disabled="!canEdit" path="/users/search" :map-items="(u: User) => ({ label: u.name, value: u.id })"/>
             </UFormField>
             <UFormField label="Крайний срок">
               <UInput v-model="deadline" type="date" class="w-full"/>
@@ -127,7 +131,7 @@ async function addComment() {
           </div>
         </div>
         <div>
-          <UTextarea v-model="newComment" placeholder="Написать комментарий…" class="w-full mb-3"
+          <UTextarea v-if="canEdit" v-model="newComment" placeholder="Написать комментарий…" class="w-full mb-3"
             autoresize @keydown.enter.exact.prevent="addComment"/>
           <div v-if="commentsLoading" class="flex justify-center py-4">
             <UIcon name="i-lucide-loader-circle" class="animate-spin" />
@@ -146,7 +150,7 @@ async function addComment() {
     </template>
     <template #footer>
       <UButton variant="ghost" @click="open = false">Закрыть</UButton>
-      <UButton :loading="saving" @click="editTask">Создать</UButton>
+      <UButton v-if="canEdit" :loading="saving" @click="editTask">Создать</UButton>
     </template>
   </UModal>
 </template>

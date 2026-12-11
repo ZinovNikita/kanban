@@ -6,7 +6,10 @@ import TaskCreate from '../tasks/Create.vue';
 import TaskShow from '../tasks/Show.vue';
 
 const toast = useToast()
-const props = defineProps<{ group: Group }>()
+const props = defineProps<{
+  group: Group,
+  canEdit: boolean
+}>()
 
 const tasks = ref<Task[]>([])
 const selectedTask = ref<Task>()
@@ -111,7 +114,7 @@ defineExpose({ reload: load })
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-start gap-1 shrink-0">
           <h2 class="font-medium truncate">{{ group.name }}</h2>
-          <UTooltip text="Изменить колонку">
+          <UTooltip v-if="canEdit" text="Изменить колонку">
             <UButton icon="i-lucide-pencil" size="xs" variant="ghost"
               @click="editOpen = true" />
           </UTooltip>
