@@ -32,14 +32,10 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB) *ViewController {
 	})
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		q := c.DB.Model(new(models.View))
+		q := c.DB.Model(new(models.View)).Where("created_by_id = ?", uid.String())
 		name := ctx.Query("name")
 		if len(name) > 0 {
 			q = q.Where("name ilike '%'||?||'%'", name)
-		}
-		id := ctx.Query("created_by_id")
-		if len(id) > 0 {
-			q = q.Where("created_by_id = ?", id)
 		}
 
 		var items []models.View

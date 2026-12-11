@@ -17,6 +17,8 @@ const view = ref<View | null>((history.state?.view as View) ?? null)
 
 const groups = ref<Group[]>([])
 const loading = ref(false)
+const inbox = ref<Group>()
+const inboxShow = ref(false)
 
 const addOpen = ref(false)
 const usersOpen = ref(false)
@@ -31,7 +33,7 @@ const pageButtons = computed<ButtonProps[]>(() => {
       label: 'Пользователи',
       icon: 'i-lucide-users',
       onClick: () => { usersOpen.value = true },
-    },
+    }
   ]
   if (isOwner.value) {
     buttons.unshift({
@@ -45,6 +47,13 @@ const pageButtons = computed<ButtonProps[]>(() => {
       onClick: () => { deleteOpen.value = true },
     })
   }
+  if (inbox.value) {
+    buttons.unshift({
+      label: `${inboxShow.value ? 'Скрыть' : 'Показать'} мусорку`,
+      icon: 'i-lucide-inbox',
+      onClick: () => { inboxShow.value = !inboxShow.value },
+    })
+  }
   return buttons
 })
 
@@ -54,6 +63,7 @@ onMounted(async () => {
 		try {
 			view.value = await api<View>(`/views/${viewId.value}`)
       isOwner.value = view.value.created_by_id === auth.user?.id
+      inbox.value = await api<Group>(`/groups/${auth.inbox_group_id}`)
 		} catch (e) {
       toast.add({
         title: 'Ошибка',
@@ -117,7 +127,6 @@ async function addGroup() {
   }
 }
 async function deleteView() {
-  if (!newName.value.trim()) return
   saving.value = true
   try {
     await api(`/views/${viewId.value}`, { method: 'DELETE' })
@@ -136,6 +145,7 @@ async function deleteView() {
 <template>
   <Page :title="view?.name" :links="pageButtons">
     <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
+      <Group v-if="inboxShow && inbox" :group="inbox" :can-edit="false" :key="inbox.id" />
       <Group v-for="col in groups" :group="col" :can-edit="isOwner" :key="col.id"/>
     </UScrollArea>
   </Page>
@@ -154,9 +164,9 @@ async function deleteView() {
     </template>
   </UModal>
 
-  <UModal v-model:open="deleteOpen" title="Вы уверены что хотите удалить доску">
+  <UModal v-model:open="deleteOpen" title="Вы уверены что хотите удалить доску?">
     <template #body>
-      При удалении доски, все задачи будут перенесены в "Мусорку"
+      При удалении доски, все задачи будут перенесены в "Мусорку"?
     </template>
     <template #footer>
       <UButton variant="ghost" @click="deleteOpen = false">Отмена</UButton>

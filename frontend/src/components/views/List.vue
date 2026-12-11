@@ -71,7 +71,7 @@ async function load() {
     const ra = await api<{ items: Access[] }>(`/access?user_id=${auth.user?.id}`)
     itemsMember.value = toCards(ra.items.map(({view}) => view), 'i-lucide-user-round-plus')
     const ri = await api<View>(`/views/${auth.inbox_view_id}`)
-    inbox.value = toCards([ri], 'i-lucide-user-round-plus')
+    inbox.value = toCards([ri], 'i-lucide-inbox')
   } catch (e) {
     toast.add({
       title: 'Ошибка',

@@ -72,7 +72,6 @@ function openTask(task: Task) {
 }
 
 async function saveTask({data, oldIndex, newIndex}: {data: Task, oldIndex: number, newIndex: number}) {
-  console.log('saveTask', data.group_id, props.group.id, oldIndex, newIndex)
   try {
     if (typeof newIndex !== 'number' || !Array.isArray(tasks.value) || tasks.value.length === 0)
       return
@@ -109,7 +108,7 @@ defineExpose({ reload: load })
 </script>
 
 <template>
-  <UCard class="w-72 shrink-0 m-2" :ui="{body: 'sm:px-4 sm:py-2 px-4 py-2 h-full'}">
+  <UCard class="w-72 shrink-0 m-2" :ui="{ body: 'sm:px-4 sm:py-2 px-4 py-2 h-full' }">
     <template #header>
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-start gap-1 shrink-0">

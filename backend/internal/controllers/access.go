@@ -57,6 +57,14 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB) *AccessController
 			return err
 		}
 
+		var view models.View
+		if err := c.DB.First(&view, "id = ?", item.ViewID).Error; err != nil {
+			return err
+		}
+		if view.CreatedByID == (*uuid.UUID)(item.UserID[:]) {
+			return errors.New("Владелец не может быть участником")
+		}
+
 		item.CreatedByID = &uid
 
 		if err := c.DB.Create(item).Error; err != nil {
