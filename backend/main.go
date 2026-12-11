@@ -28,6 +28,7 @@ func main() {
 
 	r := gin.Default()
 	api := r.Group("/api")
+	controllers.NewAuditController(api.Group("/audit"), db)
 	controllers.NewUserController(api.Group("/users"), db)
 	controllers.NewViewController(api.Group("/views"), db)
 	controllers.NewGroupController(api.Group("/groups"), db)

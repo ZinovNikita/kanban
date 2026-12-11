@@ -19,11 +19,31 @@ const deadline = ref('')
 const loading = ref(false)
 const canEdit = ref(false)
 const comments = ref<TimelineItem[]>([])
+const history = ref<TimelineItem[]>([])
 
 const commentsLoading = ref(false)
 const newComment = ref('')
 const sendingComment = ref(false)
 const saving = ref(false)
+
+
+const tabs = [
+  {
+    label: 'Описание',
+    icon: 'i-lucide-info',
+    slot: 'task'
+  },
+  {
+    label: 'Комментарии',
+    icon: 'i-lucide-message-square-more',
+    slot: 'comments'
+  },
+  {
+    label: 'История',
+    icon: 'i-lucide-history',
+    slot: 'history'
+  }
+]
 
 watch(open, async (isOpen) => {
   if (!isOpen || !props.task) return
@@ -38,6 +58,7 @@ watch(open, async (isOpen) => {
   }
   canEdit.value = task.value.created_by_id === auth.user?.id || task.value.executor_id === auth.user?.id
   await loadComments()
+  await loadHistory()
 })
 
 async function editTask() {
@@ -82,6 +103,23 @@ async function loadComments() {
     commentsLoading.value = false
   }
 }
+async function loadHistory() {
+  try {
+    const resp = await api<{ items: Audit[] }>(`/audit/Task/${props.task?.id}`)
+    history.value = resp.items.map((c: Audit) => {
+      return {
+        title: c.created_by?.name ?? '—',
+        description: c.action,
+        date: new Date(c.created_at).toLocaleString(),
+        avatar: {
+          alt: c.created_by?.name ?? '—'
+        }
+      } as TimelineItem
+    })
+  } catch (e) {
+    toast.add({ title: 'Ошибка', description: (e as Error).message })
+  }
+}
 
 async function addComment() {
   const comment = newComment.value.trim()
@@ -110,11 +148,11 @@ async function addComment() {
 }
 </script>
 <template>
-  <UModal v-model:open="open" :title="task?.title" :ui="{ content: 'max-w-8xl' }">
+  <UModal v-model:open="open" :title="task?.title" :ui="{ content: 'max-w-6xl min-h-xl' }">
     <template #body>
       <UIcon v-if="loading" name="i-lucide-loader-circle" class="animate-spin size-6" />
-      <div v-else-if="task" class="grid grid-cols-2 gap-4">
-        <div>
+      <UTabs v-else-if="task" :items="tabs">
+        <template #task>
           <UFormField label="Название" required>
             <UInput v-model="task.title" class="w-full" :disabled="!canEdit"/>
           </UFormField>
@@ -129,28 +167,35 @@ async function addComment() {
               <UInput v-model="deadline" type="date" class="w-full"/>
             </UFormField>
           </div>
-        </div>
-        <div>
-          <UTextarea v-if="canEdit" v-model="newComment" placeholder="Написать комментарий…" class="w-full mb-3"
-            autoresize @keydown.enter.exact.prevent="addComment"/>
-          <div v-if="commentsLoading" class="flex justify-center py-4">
-            <UIcon name="i-lucide-loader-circle" class="animate-spin" />
-          </div>
-          <div v-else-if="comments.length === 0" class="text-muted text-sm py-2">
-            Комментариев пока нет
-          </div>
-          <UTimeline v-else :items="comments" class="w-full"
+        </template>
+        <template #comments>
+          
+          <UChatPrompt v-if="canEdit" v-model="newComment" :autofocus="false" class="w-full mb-2" @submit="addComment"
+            placeholder="Написать комментарий…">
+            <template #footer>
+              <UChatPromptSubmit size="sm" />
+            </template>
+          </UChatPrompt>
+          <UTimeline :items="comments" class="w-full"
             :ui="{
               date: 'float-end ms-1',
               description: 'px-3 py-2 ring ring-default mt-2 rounded-md text-default'
             }">
           </UTimeline>
-        </div>
-      </div>
+        </template>
+        <template #history>
+          <UTimeline :items="history" class="w-full"
+            :ui="{
+              date: 'float-end ms-1',
+              description: 'px-3 py-2 ring ring-default mt-2 rounded-md text-default'
+            }">
+          </UTimeline>
+        </template>
+      </UTabs>
     </template>
     <template #footer>
       <UButton variant="ghost" @click="open = false">Закрыть</UButton>
-      <UButton v-if="canEdit" :loading="saving" @click="editTask">Создать</UButton>
+      <UButton v-if="canEdit" :loading="saving" @click="editTask">Сохранить</UButton>
     </template>
   </UModal>
 </template>

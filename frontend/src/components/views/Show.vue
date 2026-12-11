@@ -28,31 +28,32 @@ const saving = ref(false)
 const deleteOpen = ref(false)
 
 const pageButtons = computed<ButtonProps[]>(() => {
-  const buttons: ButtonProps[] = [
-    {
+  const buttons: ButtonProps[] = []
+  if(auth.inbox_view_id != viewId.value) {
+    buttons.push({
       label: 'Пользователи',
       icon: 'i-lucide-users',
       onClick: () => { usersOpen.value = true },
+    })
+    if (isOwner.value) {
+      buttons.unshift({
+        label: 'Добавить колонку',
+        icon: 'i-lucide-plus',
+        onClick: () => { addOpen.value = true },
+      })
+      buttons.push({
+        label: 'Удалить эту доску',
+        icon: 'i-lucide-app-window-x',
+        onClick: () => { deleteOpen.value = true },
+      })
     }
-  ]
-  if (isOwner.value) {
-    buttons.unshift({
-      label: 'Добавить колонку',
-      icon: 'i-lucide-plus',
-      onClick: () => { addOpen.value = true },
-    })
-    buttons.push({
-      label: 'Удалить эту доску',
-      icon: 'i-lucide-app-window-x',
-      onClick: () => { deleteOpen.value = true },
-    })
-  }
-  if (inbox.value) {
-    buttons.unshift({
-      label: `${inboxShow.value ? 'Скрыть' : 'Показать'} мусорку`,
-      icon: 'i-lucide-inbox',
-      onClick: () => { inboxShow.value = !inboxShow.value },
-    })
+    if (inbox.value) {
+      buttons.unshift({
+        label: `${inboxShow.value ? 'Скрыть' : 'Показать'} мусорку`,
+        icon: 'i-lucide-inbox',
+        onClick: () => { inboxShow.value = !inboxShow.value },
+      })
+    }
   }
   return buttons
 })

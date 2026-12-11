@@ -17,3 +17,11 @@ interface Comment {
   created_at: string
   created_by: User
 }
+interface Audit {
+  id: string
+  entity_id: string
+  model_name: string
+  action: string
+  created_at: string
+  created_by: User
+}
