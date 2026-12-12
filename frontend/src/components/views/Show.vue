@@ -31,7 +31,7 @@ const pageButtons = computed<ButtonProps[]>(() => {
   const buttons: ButtonProps[] = []
   if(auth.inbox_view_id != viewId.value) {
     buttons.push({
-      label: 'Пользователи',
+      label: 'Участники',
       icon: 'i-lucide-users',
       onClick: () => { usersOpen.value = true },
     })

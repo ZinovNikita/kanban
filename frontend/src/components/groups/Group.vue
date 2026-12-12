@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, computed } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { api } from '@/api/client'
 import { wsBus } from '@/api/wsBus.ts';
@@ -15,7 +15,6 @@ const props = defineProps<{
 
 const tasks = ref<Task[]>([])
 const selectedTask = ref<Task>()
-const total = ref(0)
 const loading = ref(false)
 
 const editOpen = ref(false)
@@ -35,6 +34,10 @@ const offMove = wsBus.on('task_moved', (payload: { task_id: string, group_id: st
   }
 })
 
+const total = computed(() => {
+  return tasks.value && tasks.value.length || 0
+})
+
 async function load() {
   loading.value = true
   try {
@@ -42,7 +45,6 @@ async function load() {
       `/tasks?group_id=${props.group.id}`,
     )
     tasks.value = resp.items
-    total.value = resp.items?.length || 0
   } catch (e) {
     toast.add({
       title: 'Ошибка',

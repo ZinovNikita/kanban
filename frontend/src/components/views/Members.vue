@@ -69,7 +69,7 @@ const memberColumns: TableColumn<Access>[] = [
 </script>
 
 <template>
-  <UModal v-model:open="open" title="Пользователи доски" class="max-w-xl">
+  <UModal v-model:open="open" title="Участники доски" class="max-w-xl">
     <template #body>
       <UFieldGroup v-if="canEdit" class="w-full">
         <Search v-model:value="picked" path="/users/search" :map-items="(u: User) => ({ label: u.name, value: u.id })"/>

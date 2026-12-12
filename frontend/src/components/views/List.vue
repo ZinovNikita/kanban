@@ -64,6 +64,11 @@ const formatDate = (isoString: string): string => {
 }
 
 async function load() {
+  if (!auth.user) {
+    router.push({ path: `/login` })
+    return
+  }
+
   loading.value = true
   try {
     const rv = await api<{ items: View[] }>('/views')

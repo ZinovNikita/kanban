@@ -25,8 +25,11 @@ const items = computed<NavigationMenuItem[]>(() => [
 </script>
 
 <template>
-  <UHeader title="Kanban">
+  <UHeader title="">
     <UNavigationMenu :items="items" />
+    <template #title>
+      <UButton color="neutral" variant="ghost" class="font-bold text-xl" to="/" icon="i-lucide-piggy-bank" >Кабан</UButton>
+    </template>
     <template #right>
       <UColorModeButton />
       <template v-if="auth.user">
