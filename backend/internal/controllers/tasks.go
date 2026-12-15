@@ -4,6 +4,7 @@ import (
 	"backend/internal/models"
 	"backend/internal/ws"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -110,17 +111,23 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 	}))
 
 	rgroup.PATCH("/:id/move", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		var item models.Task
+		var item, newItem models.Task
 		var req struct {
-			GroupID string  `json:"group_id"`
-			PrevID  *string `json:"prev_id"`
-			NextID  *string `json:"next_id"`
+			GroupID uuid.UUID `json:"group_id"`
+			PrevID  *string   `json:"prev_id"`
+			NextID  *string   `json:"next_id"`
 		}
 		if err := ctx.ShouldBindJSON(&req); err != nil {
 			return err
 		}
+		fmt.Printf("GroupID %s", req.GroupID)
+
 		taskID, err := uuid.Parse(ctx.Param("id"))
 		if err != nil {
+			return err
+		}
+
+		if err := c.DB.Preload("Group").Where("id = ?", taskID).First(&item).Error; err != nil {
 			return err
 		}
 
@@ -138,7 +145,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 				}
 				pos = (prev.Position + next.Position) / 2
 				if next.Position-prev.Position < 0.001 {
-					if err := reindexGroup(tx, req.GroupID); err != nil {
+					if err := models.ReindexGroup(tx, req.GroupID); err != nil {
 						return err
 					}
 					if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
@@ -163,7 +170,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 				pos = 1000
 			}
 
-			return tx.Model(&item).
+			return tx.Model(&models.Task{}).
 				Where("id = ?", taskID).
 				Updates(map[string]any{"group_id": req.GroupID, "position": pos}).Error
 		})
@@ -172,11 +179,25 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 			return err
 		}
 
+		if err := c.DB.Preload("Group").Where("id = ?", taskID).First(&newItem).Error; err != nil {
+			return err
+		}
+
+		err, viewUsers := models.GetViewUsers(db, newItem.Group.ViewID)
+
+		if err != nil {
+			return err
+		}
 		ctx.JSON(http.StatusOK, gin.H{"moved": true})
+
 		c.Hub.SendTo(uid, "task_moved", map[string]any{
-			"task_id":  item.ID,
-			"group_id": item.GroupID,
-		}, item.CreatedByID, item.ExecutorID)
+			"task_id":       item.ID,
+			"from_group_id": item.GroupID,
+			"to_group_id":   newItem.GroupID,
+			"from_view_id":  item.Group.ViewID,
+			"to_view_id":    newItem.Group.ViewID,
+			"message":       "Карточка перемещена",
+		}, viewUsers...)
 
 		return c.AuditWrite(taskID, uid, item.ModelName(), "Перемещение")
 	}))
@@ -199,22 +220,4 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		return c.AuditWrite(item.ID, uid, item.ModelName(), "Удаление")
 	}))
 	return c
-}
-
-func reindexGroup(tx *gorm.DB, groupID string) error {
-	var ids []uuid.UUID
-	if err := tx.Model(new(models.Task)).
-		Where("group_id = ?", groupID).
-		Order("position ASC").
-		Pluck("id", &ids).Error; err != nil {
-		return err
-	}
-	for i, id := range ids {
-		if err := tx.Model(new(models.Task)).
-			Where("id = ?", id).
-			Update("position", float64(i+1)*1000).Error; err != nil {
-			return err
-		}
-	}
-	return nil
 }

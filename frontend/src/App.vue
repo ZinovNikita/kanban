@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
-import { wsBus } from '@/api/wsBus.ts'
+import { onWs } from '@/api/ws'
 import AppHeader from '@/components/app/Header.vue';
 
 const toast = useToast()
@@ -11,7 +11,7 @@ onMounted(() => {
   auth.fetchMe()
 })
 
-const offComment = wsBus.on('comment_created', (c: Comment) => {
+const offComment = onWs('comment_created', (c: Comment) => {
   toast.add({
     title: 'Новый комментарий',
     description: `${c.created_by.name} оставил комментарий к «${c.task.title}»`,
@@ -19,6 +19,7 @@ const offComment = wsBus.on('comment_created', (c: Comment) => {
     color: 'info'
   })
 })
+
 
 onUnmounted(() => { offComment() })
 </script>

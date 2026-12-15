@@ -2,7 +2,7 @@ package ws
 
 import (
 	"encoding/json"
-	"fmt"
+	"slices"
 	"sync"
 
 	"github.com/google/uuid"
@@ -43,42 +43,36 @@ func (h *Hub) remove(s *connState) {
 	s.conn.Close()
 }
 
-func (h *Hub) SendTo(fromUid uuid.UUID, msgType string, payload any, toUids ...*uuid.UUID) {
-	fmt.Println("SendTo 1")
+func (h *Hub) SendTo(fromUid uuid.UUID, msgType string, payload any, toUids ...uuid.UUID) {
+	to := make([]uuid.UUID, 0, len(toUids))
+	for _, u := range toUids {
+		if u != uuid.Nil {
+			to = append(to, u)
+		}
+	}
+	if len(to) == 0 {
+		return
+	}
+
 	message, err := json.Marshal(map[string]any{
 		"type":    msgType,
 		"payload": payload,
 	})
-	fmt.Println("SendTo 2")
 	if err != nil {
 		return
 	}
-	fmt.Println("SendTo 3")
 	h.mu.Lock()
-	fmt.Println("SendTo 4")
 	defer h.mu.Unlock()
-	fmt.Println("SendTo 5")
 
 	for s := range h.conns {
-		fmt.Println("SendTo 61")
 		if s.uid == fromUid {
 			continue
 		}
-		fmt.Println("SendTo 62")
 
-		for _, u := range toUids {
-			fmt.Println("SendTo 631")
-			if u != nil && *u == s.uid {
-				fmt.Println("SendTo 6321")
-				if err := s.write(message); err != nil {
-					fmt.Println("SendTo 6322")
-					go h.remove(s)
-				}
-				fmt.Println("SendTo 6323")
-				break
+		if slices.Contains(to, s.uid) {
+			if err := s.write(message); err != nil {
+				go h.remove(s)
 			}
-			fmt.Println("SendTo 633")
 		}
 	}
-	fmt.Println("SendTo 7")
 }

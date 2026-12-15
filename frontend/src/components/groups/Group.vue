@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { VueDraggable } from 'vue-draggable-plus'
 import { api } from '@/api/client'
-import { wsBus } from '@/api/wsBus.ts';
 import TaskCreate from '@/components/tasks/Create.vue';
 import TaskShow from '@/components/tasks/Show.vue';
-
 
 const toast = useToast()
 const props = defineProps<{
@@ -24,26 +22,17 @@ const saving = ref(false)
 const addOpen = ref(false)
 const showOpen = ref(false)
 
-const offMove = wsBus.on('task_moved', (payload: { task_id: string, group_id: string, message: string }) => {
-  if (payload.group_id === props.group.id) {
-    load()
-    toast.add({
-      title: 'Внесены изменения',
-      description: payload.message
-    })
-  }
-})
 
 const total = computed(() => {
   return tasks.value && tasks.value.length || 0
 })
 
 async function load() {
+  if (!props.group || !props.group.id)
+    return
   loading.value = true
   try {
-    const resp = await api<{ items: Task[] }>(
-      `/tasks?group_id=${props.group.id}`,
-    )
+    const resp = await api<{ items: Task[] }>(`/tasks?group_id=${props.group.id}`)
     tasks.value = resp.items
   } catch (e) {
     toast.add({
@@ -85,11 +74,10 @@ function openTask(task: Task) {
   showOpen.value = true
 }
 
-async function saveTask({data, oldIndex, newIndex}: {data: Task, oldIndex: number, newIndex: number}) {
+async function saveTask({data, oldIndex, newIndex, to}: any) {
   try {
-    if (typeof newIndex !== 'number' || !Array.isArray(tasks.value) || tasks.value.length === 0)
-      return
-    if (data.group_id !== props.group.id || oldIndex !== newIndex) {
+    const toGroupId = to.dataset.groupId
+    if (data.group_id !== toGroupId || oldIndex !== newIndex) {
       let prev_id, next_id
       const tnext = tasks.value[newIndex + 1], tprev = tasks.value[newIndex - 1]
       if(tnext)
@@ -100,7 +88,7 @@ async function saveTask({data, oldIndex, newIndex}: {data: Task, oldIndex: numbe
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          group_id: props.group.id,
+          group_id: toGroupId,
           next_id,
           prev_id
         })
@@ -118,7 +106,6 @@ async function saveTask({data, oldIndex, newIndex}: {data: Task, oldIndex: numbe
 }
 
 onMounted(load)
-onUnmounted(() => { offMove() })
 defineExpose({ reload: load })
 </script>
 
@@ -145,7 +132,7 @@ defineExpose({ reload: load })
 
     <UScrollArea orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
       <VueDraggable v-model="tasks" group="tasks" ghost-class="opacity-30" class="h-full"
-        :animation="150" @add="saveTask" @end="saveTask">
+        :animation="150" @end="saveTask" :data-group-id="group.id">
         <UCard v-for="task in tasks" :key="task.id" variant="subtle"
           :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}"
           @click="openTask(task)">

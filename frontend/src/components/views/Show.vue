@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
+import { onWs } from '@/api/ws'
 import Group from '@/components/groups/Group.vue'
 import Members from '@/components/views/Members.vue'
 
@@ -11,11 +12,24 @@ const toast = useToast()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
-const viewId = computed(() => route.params.id as string)
+  
+const offMove = onWs('task_moved', (payload: MovePayload) => {
+  console.log(payload)
+  if (payload.from_view_id !== viewId.value && payload.to_view_id !== viewId.value)
+    return
 
-const view = ref<View | null>((history.state?.view as View) ?? null)
+  load()
+
+  if (payload.to_view_id === viewId.value) {
+    toast.add({
+      title: 'Внесены изменения',
+      description: payload.message
+    })
+  }
+})
 
 const groups = ref<Group[]>([])
+const groupsRefs = ref<Record<string, any>>({})
 const loading = ref(false)
 const inbox = ref<Group>()
 const inboxShow = ref(false)
@@ -26,7 +40,9 @@ const isOwner = ref(false)
 const newName = ref('')
 const saving = ref(false)
 const deleteOpen = ref(false)
+const view = ref<View | null>((history.state?.view as View) ?? null)
 
+const viewId = computed(() => route.params.id as string)
 const pageButtons = computed<ButtonProps[]>(() => {
   const buttons: ButtonProps[] = []
   if(auth.inbox_view_id != viewId.value) {
@@ -64,7 +80,6 @@ onMounted(async () => {
 		try {
 			view.value = await api<View>(`/views/${viewId.value}`)
       isOwner.value = view.value.created_by_id === auth.user?.id
-      inbox.value = await api<Group>(`/groups/${auth.inbox_group_id}`)
 		} catch (e) {
       toast.add({
         title: 'Ошибка',
@@ -81,6 +96,7 @@ onMounted(async () => {
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measure)
+  offMove()
 })
 
 function measure() {
@@ -92,10 +108,13 @@ function measure() {
 async function load() {
   loading.value = true
   try {
+    groups.value = []
     const resp = await api<{ items: Group[]; meta: unknown }>(
       `/groups?view_id=${viewId.value}&sort=position&order=ASC`,
     )
     groups.value = resp.items
+    inbox.value = {} as Group
+    inbox.value = await api<Group>(`/groups/${auth.inbox_group_id}`)
   } catch (e) {
     toast.add({
       title: 'Ошибка',

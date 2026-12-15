@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 // Карточка/Задача
@@ -23,4 +24,22 @@ type Task struct {
 
 func (Task) ModelName() string {
 	return "Task"
+}
+
+func ReindexGroup(db *gorm.DB, groupID uuid.UUID) error {
+	var ids []uuid.UUID
+	if err := db.Model(new(Task)).
+		Where("group_id = ?", groupID).
+		Order("position ASC").
+		Pluck("id", &ids).Error; err != nil {
+		return err
+	}
+	for i, id := range ids {
+		if err := db.Model(new(Task)).
+			Where("id = ?", id).
+			Update("position", float64(i+1)*1000).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
