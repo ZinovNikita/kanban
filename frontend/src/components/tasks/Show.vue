@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import type { TimelineItem, FileUploadItem } from '@nuxt/ui'
+import { ref, watch, onUnmounted } from 'vue'
+import type { TimelineItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
+import { onWs } from '@/api/ws'
 import Markdown from '@/components/app/Markdown.vue'
 
 const toast = useToast()
@@ -62,6 +63,12 @@ watch(open, async (isOpen) => {
   await loadAttachments()
   await loadComments()
   await loadHistory()
+})
+
+const offComment = onWs('comment_created', (c: Comment) => {
+  if (c.task_id === task.value?.id) {
+    loadComments()
+  }
 })
 
 async function editTask() {
@@ -189,6 +196,9 @@ async function addComment() {
     sendingComment.value = false
   }
 }
+
+onUnmounted(() => { offComment() })
+
 </script>
 <template>
   <UModal v-model:open="open" :title="task?.title" :ui="{ content: 'max-w-6xl min-h-xl' }">

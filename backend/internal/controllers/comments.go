@@ -54,7 +54,13 @@ func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Co
 			return err
 		}
 
+		if err := c.DB.Preload("CreatedBy").Preload("Task").First(item, "id = ?", item.ID).Error; err != nil {
+			return err
+		}
+
 		ctx.JSON(http.StatusCreated, item)
+
+		c.Hub.SendTo(uid, "comment_created", item, *item.Task.CreatedByID, *item.Task.ExecutorID)
 		return nil
 	}))
 
