@@ -1,10 +1,14 @@
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers)
+	if (options.body instanceof FormData)
+		headers.delete('Content-Type')
+	else if (options.body && !headers.has('Content-Type'))
+		headers.set('Content-Type', 'application/json')
+
   const res = await fetch(`/api${path}`, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-    },
     ...options,
+    credentials: 'include',
+    headers,
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))

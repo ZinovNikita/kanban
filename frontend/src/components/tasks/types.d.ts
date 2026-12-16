@@ -26,3 +26,12 @@ interface Audit {
   created_at: string
   created_by: User
 }
+interface Attachment {
+  id: string
+  entity_id: string
+  model_name: string
+	file_name: string
+	storage_key: string
+	mime_type: string
+	size: number  
+}

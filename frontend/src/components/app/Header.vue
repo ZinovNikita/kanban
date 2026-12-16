@@ -26,10 +26,10 @@ const items = computed<NavigationMenuItem[]>(() => [
 
 <template>
   <UHeader title="">
-    <UNavigationMenu :items="items" />
     <template #title>
       <UButton color="neutral" variant="ghost" class="font-bold text-xl" to="/" icon="i-lucide-piggy-bank" >Кабан</UButton>
     </template>
+    <UNavigationMenu :items="items" />
     <template #right>
       <UColorModeButton />
       <template v-if="auth.user">

@@ -21,6 +21,7 @@ func main() {
 		&models.Group{},
 		&models.Task{},
 		&models.Comment{},
+		&models.Attachment{},
 	)
 	if err != nil {
 		panic("миграция не прошла: " + err.Error())
@@ -41,6 +42,7 @@ func main() {
 	controllers.NewTaskController(api.Group("/tasks"), db, hub)
 	controllers.NewAccessController(api.Group("/access"), db, hub)
 	controllers.NewCommentController(api.Group("/comments"), db, hub)
+	controllers.NewAttachmentController(api.Group("/attachments"), db, hub)
 
 	port := os.Getenv("PORT")
 	r.Run(":" + port)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { TimelineItem } from '@nuxt/ui'
+import type { TimelineItem, FileUploadItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import Markdown from '@/components/app/Markdown.vue'
@@ -26,6 +26,8 @@ const newComment = ref('')
 const sendingComment = ref(false)
 const saving = ref(false)
 
+const files = ref<Attachment[]>([])
+const uploadFile = ref<File>()
 
 const tabs = [
   {
@@ -57,6 +59,7 @@ watch(open, async (isOpen) => {
     }
   }
   canEdit.value = task.value.created_by_id === auth.user?.id || task.value.executor_id === auth.user?.id
+  await loadAttachments()
   await loadComments()
   await loadHistory()
 })
@@ -81,7 +84,48 @@ async function editTask() {
     saving.value = false
   }
 }
-
+async function loadAttachments() {
+  try {
+    files.value = await api<Attachment[]>(`/attachments/Task/${props.task?.id}`)
+  } catch (e) {
+    toast.add({ title: 'Ошибка', description: (e as Error).message })
+  }
+}
+async function uploadAttachment() {
+  if (!uploadFile.value || !task.value) return
+  try {
+    const body = new FormData()
+    body.append('file', uploadFile.value)
+    await api(`/attachments/Task/${task.value.id}`, {
+      method: 'POST',
+      body
+    })
+    uploadFile.value = undefined
+    await loadAttachments()
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  }
+}
+async function downloadAttachment(f: Attachment) {
+  window.open(`/api/attachments/download/${f.id}`)
+}
+async function removeAttachment(f: Attachment) {
+  console.log('removeAttachment',f)
+  try {
+    const res = await api(`/attachments/remove/${f.id}`, { method: 'DELETE' })
+    console.log(res)
+    uploadFile.value = undefined
+    await loadAttachments()
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  }
+}
 async function loadComments() {
   commentsLoading.value = true
   try {
@@ -120,7 +164,6 @@ async function loadHistory() {
     toast.add({ title: 'Ошибка', description: (e as Error).message })
   }
 }
-
 async function addComment() {
   const comment = newComment.value.trim()
   if (!comment) return
@@ -167,9 +210,28 @@ async function addComment() {
               <UInput v-model="deadline" type="date" class="w-full"/>
             </UFormField>
           </div>
+          <UFormField label="Теги">
+            <UInputTags v-model="task.tags" class="w-full" />
+          </UFormField>
+          <UFormField label="Вложения">
+            <div class="flex flex-wrap gap-2 items-center">
+              <UChatAttachment v-for="(f, i) of files" :key="'file-' + i"
+                :name="f.file_name" :type="f.mime_type" removable size="xs"
+                @remove="() => { removeAttachment(f) }"
+                @click="(e: MouseEvent) => {
+                  if ((e.target as HTMLElement).closest('button'))
+                    return
+                  downloadAttachment(f)
+                }"
+              />
+            </div>
+            <div class="flex flex-wrap gap-2 items-center mt-2">
+              <UFileUpload v-model="uploadFile" variant="button" :file-image="false" icon="i-lucide-paperclip" class="w-40"/>
+              <UButton v-if="uploadFile" icon="i-lucide-upload" @click="uploadAttachment"/>
+            </div>
+          </UFormField>
         </template>
         <template #comments>
-          
           <UChatPrompt v-if="canEdit" v-model="newComment" :autofocus="false" class="w-full mb-2" @submit="addComment"
             placeholder="Написать комментарий…">
             <template #footer>
