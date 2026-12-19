@@ -31,6 +31,7 @@ async function addTask() {
       body: JSON.stringify({
         group_id: props.groupId,
         title,
+        tags: [],
         description: newDescription.value.trim(),
         executor_id: newExecutor.value?.value,
         deadline: newDeadline.value ? new Date(newDeadline.value).toISOString() : null,

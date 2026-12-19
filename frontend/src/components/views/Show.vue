@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
@@ -40,6 +40,9 @@ const newName = ref('')
 const saving = ref(false)
 const deleteOpen = ref(false)
 const view = ref<View | null>((history.state?.view as View) ?? null)
+
+const filterTags = ref<string[]>([])
+const tagsItems = ref<string[]>([])
 
 const viewId = ref<string>()
 const pageButtons = computed<ButtonProps[]>(() => {
@@ -101,14 +104,24 @@ watch(
       if (task && groupsRefs.value[task.group_id])
         groupsRefs.value[task.group_id].openTask(task)
     }
-  },
- { deep: true, immediate: true })
+  }, {
+    deep: true,
+    immediate: true
+  }
+)
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measure)
   offMove()
 })
 
+function addTags(tasks: Task[]) {
+  for(let t of tasks) {
+    for(let g of t.tags)
+      if (!tagsItems.value.includes(g))
+        tagsItems.value.push(g)
+  }
+}
 function measure() {
   const el = document.querySelector<HTMLElement>('#scroll-area')
   if (!el || !el.style) return
@@ -178,9 +191,14 @@ async function deleteView() {
 </script>
 <template>
   <Page :title="view?.name" :links="pageButtons">
+    <template #custom-links>
+      <USelect v-model="filterTags" placeholder="Теги" multiple :items="tagsItems" class="min-w-40" icon="i-lucide-filter" />
+    </template>
     <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
-      <Group v-if="inboxShow" :ref="(el) => groupsRefs[inbox.id] = el " :group="inbox" :can-edit="false" :key="inbox.id" />
-      <Group v-for="col in groups" :ref="(el) => groupsRefs[col.id] = el" :group="col" :can-edit="isOwner" :key="col.id"/>
+      <Group v-if="inboxShow" :ref="(el) => groupsRefs[inbox.id] = el " :group="inbox" :can-edit="false" :key="inbox.id"
+        :filter-tags="filterTags" @tasks-loaded="addTags" @task-changed="(t) => addTags([t])"/>
+      <Group v-for="col in groups" :ref="(el) => groupsRefs[col.id] = el" :group="col" :can-edit="isOwner" :key="col.id"
+        :filter-tags="filterTags" @tasks-loaded="addTags" @task-changed="(t) => addTags([t])"/>
     </UScrollArea>
   </Page>
 

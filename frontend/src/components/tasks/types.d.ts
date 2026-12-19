@@ -9,6 +9,7 @@ interface Task {
   executor_id?: string
   executor?: User
   deadline?: string
+  tags: string[]
 }
 interface Comment {
   id: string

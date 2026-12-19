@@ -23,6 +23,8 @@ func main() {
 		&models.Comment{},
 		&models.Attachment{},
 	)
+	db.Exec(`CREATE INDEX IF NOT EXISTS idx_tasks_tags ON tasks USING GIN ((select jsonb_array_elements_text(tags)))`)
+
 	if err != nil {
 		panic("миграция не прошла: " + err.Error())
 	}

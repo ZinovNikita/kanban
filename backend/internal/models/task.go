@@ -1,11 +1,33 @@
 package models
 
 import (
+	"database/sql/driver"
+	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+type Tags []string
+
+func (t Tags) Value() (driver.Value, error) {
+	return json.Marshal(t)
+}
+
+func (t *Tags) Scan(v any) error {
+	var b []byte
+	switch val := v.(type) {
+	case []byte:
+		b = val
+	case string:
+		b = []byte(val)
+	default:
+		return fmt.Errorf("неподдерживаемый тип для Tags: %T", v)
+	}
+	return json.Unmarshal(b, t)
+}
 
 // Карточка/Задача
 type Task struct {
@@ -16,6 +38,7 @@ type Task struct {
 	ExecutorID  *uuid.UUID `gorm:"type:uuid" json:"executor_id"`       // nullable: исполнитель может быть не назначен
 	Deadline    *time.Time `json:"deadline"`                           // nullable: срок может быть не задан
 	Position    float64    `gorm:"not null;default:0" json:"position"` // порядок внутри колонки
+	Tags        Tags       `gorm:"type:jsonb;not null;default:'[]'" json:"tags"`
 
 	// Связи (Foreign Keys)
 	Group    *Group `gorm:"foreignKey:GroupID;references:ID" json:"group,omitempty"`

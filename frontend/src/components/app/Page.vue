@@ -16,11 +16,14 @@ const props = withDefaults(defineProps<PageProps>(), {
     <UPageHeader
       :title="props.title"
       :description="props.description"
-      :links="props.links"
-      :ui="{root: 'relative py-0 pb-4' }"
-    />
+      :ui="{root: 'relative py-0 pb-4' }">
+			<template #links>
+        <slot name="custom-links"/>
+				<UButton v-for="(link, i) in props.links" :key="i" v-bind="link" color="neutral" variant="outline" />
+      </template>
+    </UPageHeader>
     <UPageBody :ui="{ base: 'mt-4 pb-0'}">
-      <slot name="default"></slot>
+      <slot name="default"/>
     </UPageBody>
   </UPage>
 </template>

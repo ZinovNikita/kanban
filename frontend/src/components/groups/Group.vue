@@ -8,10 +8,26 @@ import TaskShow from '@/components/tasks/Show.vue';
 const toast = useToast()
 const props = defineProps<{
   group: Group,
-  canEdit: boolean
+  canEdit: boolean,
+  filterTags?: string[]
+}>()
+const emit = defineEmits<{
+	'tasks-loaded': [tasks: Task[]]
+	'task-changed': [task: Task]
 }>()
 
 const tasks = ref<Task[]>([])
+const tasksFiltred = computed<Task[]>(() => {
+  return tasks.value.filter((t)=>{
+    if (Array.isArray(props.filterTags) && props.filterTags.length > 0) {
+      for(let g of props.filterTags) {
+        if (!t.tags.includes(g))
+          return false
+      }
+    }
+    return true
+  })
+})
 const selectedTask = ref<Task>()
 const loading = ref(false)
 
@@ -24,7 +40,7 @@ const showOpen = ref(false)
 
 
 const total = computed(() => {
-  return tasks.value && tasks.value.length || 0
+  return tasksFiltred.value && tasksFiltred.value.length || 0
 })
 
 async function load() {
@@ -34,6 +50,7 @@ async function load() {
   try {
     const resp = await api<{ items: Task[] }>(`/tasks?group_id=${props.group.id}`)
     tasks.value = resp.items
+    emit('tasks-loaded', tasks.value)
   } catch (e) {
     toast.add({
       title: 'Ошибка',
@@ -74,7 +91,7 @@ function openTask(task: Task) {
   showOpen.value = true
 }
 
-async function saveTask({data, oldIndex, newIndex, to}: any) {
+async function moveTask({data, oldIndex, newIndex, to}: any) {
   try {
     const toGroupId = to.dataset.groupId
     if (data.group_id !== toGroupId || oldIndex !== newIndex) {
@@ -93,6 +110,7 @@ async function saveTask({data, oldIndex, newIndex, to}: any) {
           prev_id
         })
       })
+      emit('task-changed', data)
     }
   } catch (e) {
     console.error(e)
@@ -135,13 +153,16 @@ defineExpose({
 
     <UScrollArea orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
       <VueDraggable v-model="tasks" group="tasks" ghost-class="opacity-30" class="h-full"
-        :animation="150" @end="saveTask" :data-group-id="group.id">
-        <UCard v-for="task in tasks" :key="task.id" variant="subtle"
+        :animation="150" @end="moveTask" :data-group-id="group.id">
+        <UCard v-for="task in tasksFiltred" :key="task.id" variant="subtle"
           :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}"
           @click="openTask(task)">
           <p class="text-sm font-medium">{{ task.title }}</p>
           <p v-if="task.deadline" class="text-xs text-muted mt-1">
             до {{ new Date(task.deadline).toLocaleDateString('ru-RU') }}
+          </p>
+          <p v-if="task.tags" class="mt-1">
+            <UBadge v-for="tag of task.tags" size="sm" color="neutral" variant="subtle">{{ tag }}</UBadge>
           </p>
         </UCard>
       </VueDraggable>
@@ -159,6 +180,6 @@ defineExpose({
   </UModal>
 
   <TaskCreate v-if="group && group.id" v-model:open="addOpen" :group-id="group.id" :ui="{ content: 'max-w-4xl' }"/>
-  <TaskShow v-model:open="showOpen" :task="selectedTask" />
+  <TaskShow v-model:open="showOpen" :task="selectedTask" @task-changed="(t) => emit('task-changed', t)"/>
 
 </template>

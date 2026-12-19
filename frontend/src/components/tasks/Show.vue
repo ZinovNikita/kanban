@@ -14,8 +14,12 @@ const props = defineProps<{
   task?: Task
 }>()
 
+const emit = defineEmits<{
+	'task-changed': [task: Task]
+}>()
+
 const open = defineModel<boolean>('open', { required: true })
-const task = ref<Task>()
+const task = ref<Task>({} as Task)
 const executorItem = ref<SearchItem>()
 const deadline = ref('')
 const loading = ref(false)
@@ -82,6 +86,11 @@ async function editTask() {
         executor_id: executorItem.value?.value,
         deadline: deadline.value ? new Date(deadline.value).toISOString() : null,
       }),
+    })
+    emit('task-changed', task.value)
+    toast.add({
+      title: 'Сохранено',
+      description: `Сохранено успешно`
     })
   } catch (e) {
     toast.add({
