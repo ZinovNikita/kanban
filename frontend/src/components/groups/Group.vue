@@ -95,7 +95,7 @@ async function saveTask({data, oldIndex, newIndex, to}: any) {
       })
     }
   } catch (e) {
-    console.log(e)
+    console.error(e)
     toast.add({
       title: 'Ошибка',
       description: (e as Error).message
@@ -106,7 +106,10 @@ async function saveTask({data, oldIndex, newIndex, to}: any) {
 }
 
 onMounted(load)
-defineExpose({ reload: load })
+defineExpose({
+  reload: load,
+  openTask
+})
 </script>
 
 <template>
@@ -155,7 +158,7 @@ defineExpose({ reload: load })
     </template>
   </UModal>
 
-  <TaskCreate v-model:open="addOpen" :group-id="group.id" :ui="{ content: 'max-w-4xl' }"/>
+  <TaskCreate v-if="group && group.id" v-model:open="addOpen" :group-id="group.id" :ui="{ content: 'max-w-4xl' }"/>
   <TaskShow v-model:open="showOpen" :task="selectedTask" />
 
 </template>

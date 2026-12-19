@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ButtonProps } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
@@ -14,7 +14,6 @@ const route = useRoute()
 const auth = useAuthStore()
   
 const offMove = onWs('task_moved', (payload: MovePayload) => {
-  console.log(payload)
   if (payload.from_view_id !== viewId.value && payload.to_view_id !== viewId.value)
     return
 
@@ -31,7 +30,7 @@ const offMove = onWs('task_moved', (payload: MovePayload) => {
 const groups = ref<Group[]>([])
 const groupsRefs = ref<Record<string, any>>({})
 const loading = ref(false)
-const inbox = ref<Group>()
+const inbox = ref<Group>({} as Group)
 const inboxShow = ref(false)
 
 const addOpen = ref(false)
@@ -42,7 +41,7 @@ const saving = ref(false)
 const deleteOpen = ref(false)
 const view = ref<View | null>((history.state?.view as View) ?? null)
 
-const viewId = computed(() => route.params.id as string)
+const viewId = ref<string>()
 const pageButtons = computed<ButtonProps[]>(() => {
   const buttons: ButtonProps[] = []
   if(auth.inbox_view_id != viewId.value) {
@@ -74,26 +73,37 @@ const pageButtons = computed<ButtonProps[]>(() => {
   return buttons
 })
 
-onMounted(async () => {
-	if (!view.value) {
-		loading.value = true
-		try {
-			view.value = await api<View>(`/views/${viewId.value}`)
-      isOwner.value = view.value.created_by_id === auth.user?.id
-		} catch (e) {
-      toast.add({
-        title: 'Ошибка',
-        description: (e as Error).message
-      })
-			return
-		} finally {
-			loading.value = false
-		}
-	}
-	await load()
-  window.addEventListener('resize', measure)
-  measure()
-})
+watch(
+  () => route, 
+  async (route) => {
+    if (viewId.value !== route.params.id || !view.value) {
+      loading.value = true
+      try {
+        view.value = await api<View>(`/views/${route.params.id}`)
+        isOwner.value = view.value.created_by_id === auth.user?.id
+        viewId.value = view.value.id
+      }
+      catch (e) {
+        toast.add({
+          title: 'Ошибка',
+          description: (e as Error).message
+        })
+        return
+      } finally {
+        loading.value = false
+      }
+      await load()
+      window.addEventListener('resize', measure)
+      measure()
+    }
+    if(route.query.task_id) {
+      const task = (history.state?.task as Task)
+      if (task && groupsRefs.value[task.group_id])
+        groupsRefs.value[task.group_id].openTask(task)
+    }
+  },
+ { deep: true, immediate: true })
+
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measure)
   offMove()
@@ -109,10 +119,14 @@ async function load() {
   loading.value = true
   try {
     groups.value = []
-    const resp = await api<{ items: Group[]; meta: unknown }>(
-      `/groups?view_id=${viewId.value}&sort=position&order=ASC`,
-    )
-    groups.value = resp.items
+    if (viewId.value !== auth.inbox_view_id) {
+      const resp = await api<{ items: Group[]; meta: unknown }>(
+        `/groups?view_id=${viewId.value}&sort=position&order=ASC`,
+      )
+      groups.value = resp.items
+    }
+    else
+      inboxShow.value = true
     inbox.value = {} as Group
     inbox.value = await api<Group>(`/groups/${auth.inbox_group_id}`)
   } catch (e) {
@@ -165,12 +179,12 @@ async function deleteView() {
 <template>
   <Page :title="view?.name" :links="pageButtons">
     <UScrollArea id="scroll-area" orientation="horizontal" class="w-full h-full" :ui="{viewport: 'h-full'}">
-      <Group v-if="inboxShow && inbox" :group="inbox" :can-edit="false" :key="inbox.id" />
-      <Group v-for="col in groups" :group="col" :can-edit="isOwner" :key="col.id"/>
+      <Group v-if="inboxShow" :ref="(el) => groupsRefs[inbox.id] = el " :group="inbox" :can-edit="false" :key="inbox.id" />
+      <Group v-for="col in groups" :ref="(el) => groupsRefs[col.id] = el" :group="col" :can-edit="isOwner" :key="col.id"/>
     </UScrollArea>
   </Page>
 
-  <Members v-model:open="usersOpen" :can-edit="isOwner" :view-id="viewId" />
+  <Members v-if="viewId" v-model:open="usersOpen" :can-edit="isOwner" :view-id="viewId" />
 
   <UModal v-model:open="addOpen" title="Новая колонка">
     <template #body>

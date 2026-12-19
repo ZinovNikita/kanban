@@ -24,15 +24,35 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		},
 	}
 
+	rgroup.GET("/search", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		q := c.DB.Model(new(models.Task))
+		name := ctx.Query("q")
+		if len(name) == 0 {
+			return errors.New("Не верный запрос")
+		}
+
+		q = q.Scopes(models.AccessibleTo(uid)).Preload("Group").Preload("Group.View").
+			Where("title ilike '%'||?||'%' OR description ilike '%'||?||'%'", name, name)
+
+		var items []models.Task
+
+		if err := q.Order("position ASC").Find(&items).Error; err != nil {
+			return err
+		}
+
+		ctx.JSON(http.StatusOK, gin.H{
+			"items": items,
+		})
+		return nil
+	}))
+
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Task))
 		id := ctx.Query("group_id")
 		if len(id) > 0 {
-			if uuid.MustParse(id) == models.InboxGroupID {
-				q = q.Where("group_id = ? and (created_by_id = ? or executor_id = ?)", models.InboxGroupID, uid, uid)
-			} else {
-				q = q.Where("group_id = ?", id)
-			}
+			q = q.Scopes(models.AccessibleTo(uid)).Where("group_id = ?", id)
+		} else {
+			return errors.New("Не верный запрос")
 		}
 
 		var items []models.Task

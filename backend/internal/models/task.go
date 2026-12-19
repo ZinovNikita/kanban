@@ -44,12 +44,22 @@ func ReindexGroup(db *gorm.DB, groupID uuid.UUID) error {
 	return nil
 }
 
+func AccessibleTo(userID uuid.UUID) func(db *gorm.DB) *gorm.DB {
+	return func(db *gorm.DB) *gorm.DB {
+		return db.Joins(`JOIN groups g ON g.id = tasks.group_id
+			JOIN views v ON v.id = g.view_id`).
+			Where(`v.created_by_id = ?
+				OR EXISTS (SELECT 1 FROM accesses a WHERE a.view_id = v.id AND a.user_id = ?)
+				OR (tasks.group_id = ? and (tasks.created_by_id = ? or tasks.executor_id = ?))`,
+				userID, userID, InboxGroupID, userID, userID)
+	}
+}
+
 func HasTaskAccess(db *gorm.DB, taskID, userID uuid.UUID) bool {
 	var count int64
 	err := db.Model(&Task{}).
+		Scopes(AccessibleTo(userID)).
 		Where("tasks.id = ?", taskID).
-		Joins(`JOIN groups g ON g.id = tasks.group_id JOIN views v ON v.id = g.view_id
-		AND (v.created_by_id = ? OR EXISTS (SELECT 1 FROM accesses a WHERE a.view_id = v.id AND a.user_id = ?))`, userID, userID).
 		Count(&count).Error
 	return err == nil && count > 0
 }

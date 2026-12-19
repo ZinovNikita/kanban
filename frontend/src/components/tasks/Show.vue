@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import { onWs } from '@/api/ws'
 import Markdown from '@/components/app/Markdown.vue'
+import Search from '@/components/app/Search.vue'
 
 const toast = useToast()
 const auth = useAuthStore()
@@ -120,10 +121,8 @@ async function downloadAttachment(f: Attachment) {
   window.open(`/api/attachments/download/${f.id}`)
 }
 async function removeAttachment(f: Attachment) {
-  console.log('removeAttachment',f)
   try {
     const res = await api(`/attachments/remove/${f.id}`, { method: 'DELETE' })
-    console.log(res)
     uploadFile.value = undefined
     await loadAttachments()
   } catch (e) {

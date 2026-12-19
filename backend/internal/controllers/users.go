@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"time"
@@ -60,6 +61,10 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 	rgroup.GET("/search", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.User))
 		name := ctx.Query("q")
+		if len(name) == 0 {
+			return errors.New("Не верный запрос")
+		}
+
 		q = q.Where("name ilike '%'||?||'%' OR email ilike '%'||?||'%'", name, name)
 
 		var items []models.User
@@ -67,7 +72,9 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 			return err
 		}
 
-		ctx.JSON(http.StatusOK, gin.H{"items": items})
+		ctx.JSON(http.StatusOK, gin.H{
+			"items": items,
+		})
 		return nil
 	}))
 

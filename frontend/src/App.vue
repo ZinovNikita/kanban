@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { onWs } from '@/api/ws'
 import AppHeader from '@/components/app/Header.vue';
 
 const toast = useToast()
 const auth = useAuthStore()
+const loadingAuth = ref<boolean>(true)
 
-onMounted(() => {
-  auth.fetchMe()
+onMounted(async () => {
+  loadingAuth.value = true
+  try {
+    await auth.fetchMe()
+  }
+  finally {
+    loadingAuth.value = false
+  }
 })
 
 const offComment = onWs('comment_created', (c: Comment) => {
@@ -20,14 +27,13 @@ const offComment = onWs('comment_created', (c: Comment) => {
   })
 })
 
-
 onUnmounted(() => { offComment() })
 </script>
 
 <template>
   <UApp>
     <AppHeader />
-    <UMain :ui="{ base: 'main-h p-5' }">
+    <UMain v-if="!loadingAuth" :ui="{ base: 'main-h p-5' }">
       <router-view />
     </UMain>
   </UApp>
