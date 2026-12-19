@@ -68,6 +68,7 @@ async function load() {
     router.push({ path: `/login` })
     return
   }
+  document.title = 'Кабан | Доски пользователя'
 
   loading.value = true
   try {

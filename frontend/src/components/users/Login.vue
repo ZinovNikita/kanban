@@ -46,6 +46,7 @@ async function submit() {
     submitting.value = false
   }
 }
+document.title = `Кабан | Вход`
 </script>
 
 <template>

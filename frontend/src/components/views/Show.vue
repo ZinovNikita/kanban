@@ -99,6 +99,7 @@ watch(
       window.addEventListener('resize', measure)
       measure()
     }
+    document.title = `Кабан | ${view.value.name}`
     if(route.query.task_id) {
       const task = (history.state?.task as Task)
       if (task && groupsRefs.value[task.group_id])

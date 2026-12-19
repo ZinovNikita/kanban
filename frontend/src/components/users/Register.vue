@@ -67,6 +67,7 @@ async function submit() {
     submitting.value = false
   }
 }
+document.title = `Кабан | Регистрация`
 </script>
 <template>
   <div class="max-w-md mx-auto mt-16 px-4">
