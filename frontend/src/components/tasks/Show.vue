@@ -230,10 +230,10 @@ onUnmounted(() => { offComment() })
             <UFormField label="Крайний срок">
               <UInput v-model="deadline" type="date" class="w-full"/>
             </UFormField>
-            <UFormField label="Чеклист">
-              <CheckList v-model:value="task.checklist" :can-check="canEdit" :can-edit="isCreatedBy"/>
-            </UFormField>
           </div>
+          <UFormField label="Чеклист">
+            <CheckList v-model:value="task.checklist" :can-check="canEdit" :can-edit="isCreatedBy"/>
+          </UFormField>
           <UFormField label="Теги">
             <UInputTags v-model="task.tags" class="w-full" />
           </UFormField>

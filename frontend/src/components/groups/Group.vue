@@ -179,7 +179,7 @@ defineExpose({
     </template>
   </UModal>
 
-  <TaskCreate v-if="group && group.id" v-model:open="addOpen" :group-id="group.id" :ui="{ content: 'max-w-4xl' }"/>
+  <TaskCreate v-if="group && group.id" v-model:open="addOpen" :group-id="group.id" :ui="{ content: 'max-w-4xl' }" @created="load"/>
   <TaskShow v-model:open="showOpen" :task="selectedTask" @task-changed="(t) => emit('task-changed', t)"/>
 
 </template>

@@ -12,6 +12,8 @@ const open = defineModel<boolean>('open', { required: true })
 const newTitle = ref('')
 const newDescription = ref('')
 const newDeadline = ref('')
+const checklist = ref<CheckListItem[]>([])
+const tags = ref<string[]>([])
 const newExecutor = ref<SearchItem|undefined>()
 const saving = ref(false)
 
@@ -31,7 +33,8 @@ async function addTask() {
       body: JSON.stringify({
         group_id: props.groupId,
         title,
-        tags: [],
+        tags: tags.value,
+        checklist: checklist.value,
         description: newDescription.value.trim(),
         executor_id: newExecutor.value?.value,
         deadline: newDeadline.value ? new Date(newDeadline.value).toISOString() : null,
@@ -66,6 +69,12 @@ async function addTask() {
       </UFormField>
       <UFormField label="Крайний срок">
         <UInput v-model="newDeadline" type="date" class="w-full"/>
+      </UFormField>
+      <UFormField label="Чеклист">
+        <CheckList v-model:value="checklist" :can-check="true" :can-edit="true"/>
+      </UFormField>
+      <UFormField label="Теги">
+        <UInputTags v-model="tags" class="w-full" />
       </UFormField>
     </template>
     <template #footer>
