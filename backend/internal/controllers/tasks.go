@@ -4,7 +4,6 @@ import (
 	"backend/internal/models"
 	"backend/internal/ws"
 	"errors"
-	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -140,7 +139,6 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		if err := ctx.ShouldBindJSON(&req); err != nil {
 			return err
 		}
-		fmt.Printf("GroupID %s", req.GroupID)
 
 		taskID, err := uuid.Parse(ctx.Param("id"))
 		if err != nil {

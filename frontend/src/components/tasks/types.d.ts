@@ -10,6 +10,7 @@ interface Task {
   executor?: User
   deadline?: string
   tags: string[]
+  checklist: CheckListItem[]
 }
 interface Comment {
   id: string

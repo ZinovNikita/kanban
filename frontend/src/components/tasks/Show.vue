@@ -6,6 +6,7 @@ import { api } from '@/api/client'
 import { onWs } from '@/api/ws'
 import Markdown from '@/components/app/Markdown.vue'
 import Search from '@/components/app/Search.vue'
+import CheckList from '@/components/app/CheckList.vue'
 
 const toast = useToast()
 const auth = useAuthStore()
@@ -24,6 +25,7 @@ const executorItem = ref<SearchItem>()
 const deadline = ref('')
 const loading = ref(false)
 const canEdit = ref(false)
+const isCreatedBy = ref(false)
 const comments = ref<TimelineItem[]>([])
 const history = ref<TimelineItem[]>([])
 
@@ -64,7 +66,8 @@ watch(open, async (isOpen) => {
       value: task.value.executor.id
     }
   }
-  canEdit.value = task.value.created_by_id === auth.user?.id || task.value.executor_id === auth.user?.id
+  isCreatedBy.value = task.value.created_by_id === auth.user?.id
+  canEdit.value = isCreatedBy.value || task.value.executor_id === auth.user?.id
   await loadAttachments()
   await loadComments()
   await loadHistory()
@@ -226,6 +229,9 @@ onUnmounted(() => { offComment() })
             </UFormField>
             <UFormField label="Крайний срок">
               <UInput v-model="deadline" type="date" class="w-full"/>
+            </UFormField>
+            <UFormField label="Чеклист">
+              <CheckList v-model:value="task.checklist" :can-check="canEdit" :can-edit="isCreatedBy"/>
             </UFormField>
           </div>
           <UFormField label="Теги">
