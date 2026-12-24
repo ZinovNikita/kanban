@@ -3,6 +3,7 @@ package ws
 import (
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"
@@ -13,7 +14,7 @@ import (
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
-		allowed := []string{"http://localhost:8080"}
+		allowed := []string{os.Getenv("MINIO_ROOT_ALLOWED")}
 		for _, o := range allowed {
 			if r.Header.Get("Origin") == o {
 				return true

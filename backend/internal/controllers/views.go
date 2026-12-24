@@ -43,22 +43,25 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 		}
 
 		var items []models.View
-		if err := q.Find(&items).Error; err != nil {
+		if err := q.Scopes(models.AccessibleViews(uid)).
+			Order("created_at ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
 		ctx.JSON(http.StatusOK, gin.H{
 			"items": items,
-			"meta": gin.H{
-				"total": len(items),
-			},
 		})
 		return nil
 	}))
 
 	rgroup.GET("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		viewID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.View
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "id = ?", viewID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 		ctx.JSON(http.StatusOK, item)
@@ -83,8 +86,13 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		viewID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.View
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "id = ?", viewID).Error; err != nil {
 			return err
 		}
 
@@ -109,8 +117,13 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		viewID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.View
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "id = ?", viewID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 

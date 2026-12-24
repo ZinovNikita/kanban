@@ -4,6 +4,7 @@ import (
 	"backend/internal/models"
 	"backend/internal/ws"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -26,13 +27,13 @@ type AttachmentController struct {
 }
 
 func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *AttachmentController {
-	minioClient, err := minio.New("minio:9000", &minio.Options{
+	minioClient, err := minio.New(os.Getenv("S3_ENDPOINT"), &minio.Options{
 		Creds: credentials.NewStaticV4(
 			os.Getenv("MINIO_ROOT_USER"),
 			os.Getenv("MINIO_ROOT_PASSWORD"),
 			"",
 		),
-		Secure: false,
+		Secure: os.Getenv("MINIO_ROOT_SECURE") == "Yes",
 	})
 
 	if err != nil {
@@ -74,10 +75,11 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 		switch att.ModelName {
 		case "Task":
 			if !models.HasTaskAccess(c.DB, att.EntityID, uid) {
-				return fmt.Errorf("Нет доступа")
+				return errors.New("Нет доступа")
 			}
+		// Можно добавить файлы например в Комментарии или другие сущности
 		default:
-			return fmt.Errorf("модель %q не поддерживает вложения", att.ModelName)
+			return errors.New("модель " + att.ModelName + " не поддерживает вложения")
 		}
 
 		obj, err := c.Minio.GetObject(
@@ -93,7 +95,7 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 
 		stat, err := obj.Stat()
 		if err != nil {
-			return fmt.Errorf("файл не найден в хранилище")
+			return errors.New("файл не найден в хранилище")
 		}
 
 		fileName := url.PathEscape(att.FileName)
@@ -110,7 +112,7 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 	rgroup.GET("/:model/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		modelName := ctx.Param("model")
 		if _, ok := attachableModels[modelName]; !ok {
-			return fmt.Errorf("модель %q не поддерживает вложения", modelName)
+			return errors.New("модель " + modelName + " не поддерживает вложения")
 		}
 
 		entityID, err := uuid.Parse(ctx.Param("id"))
@@ -136,7 +138,7 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 	rgroup.POST("/:model/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		modelName := ctx.Param("model")
 		if _, ok := attachableModels[modelName]; !ok {
-			return fmt.Errorf("модель %q не поддерживает вложения", modelName)
+			return errors.New("модель " + modelName + " не поддерживает вложения")
 		}
 
 		entityID, err := uuid.Parse(ctx.Param("id"))
@@ -154,7 +156,7 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 			return err
 		}
 		if fileHeader.Size > 10<<20 {
-			return fmt.Errorf("файл больше 10 МБ")
+			return errors.New("файл больше 10 МБ")
 		}
 
 		f, err := fileHeader.Open()
@@ -205,10 +207,10 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 		switch att.ModelName {
 		case "Task":
 			if !models.HasTaskAccess(c.DB, att.EntityID, uid) {
-				return fmt.Errorf("Нет доступа")
+				return errors.New("Нет доступа")
 			}
 		default:
-			return fmt.Errorf("модель %q не поддерживает вложения", att.ModelName)
+			return errors.New("модель " + att.ModelName + " не поддерживает вложения")
 		}
 
 		if err := c.Minio.RemoveObject(ctx.Request.Context(), c.Bucket, att.StorageKey, minio.RemoveObjectOptions{}); err != nil {

@@ -3,7 +3,7 @@ package models
 import (
 	"database/sql/driver"
 	"encoding/json"
-	"fmt"
+	"errors"
 )
 
 // Колонки/Группы
@@ -21,7 +21,7 @@ func (g *Groups) Scan(v any) error {
 	case string:
 		b = []byte(val)
 	default:
-		return fmt.Errorf("неподдерживаемый тип для Tags: %T", v)
+		return errors.New("неподдерживаемый тип для Tags")
 	}
 	return json.Unmarshal(b, g)
 }

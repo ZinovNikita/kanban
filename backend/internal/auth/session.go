@@ -25,5 +25,10 @@ func CheckSession(ctx *gin.Context, db *gorm.DB) (uuid.UUID, error) {
 		return uuid.Nil, errors.New("сессия не найдена")
 	}
 
+	if session.IsExpired() {
+		db.Delete(&session, "id = ?", sessionID)
+		return uuid.Nil, errors.New("сессия истекла")
+	}
+
 	return session.UserID, nil
 }

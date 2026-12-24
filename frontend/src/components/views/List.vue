@@ -125,11 +125,7 @@ async function createByTemplate(t: Template) {
   creating.value = true
   try {
     const view = await api<View>(`/templates/${t.id}/view`, {
-      method: 'POST',
-      body: JSON.stringify({
-        name: t.name,
-        groups: t.groups
-      }),
+      method: 'POST'
     })
     openView(view)
   } catch (e) {

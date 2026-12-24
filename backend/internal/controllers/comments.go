@@ -3,6 +3,7 @@ package controllers
 import (
 	"backend/internal/models"
 	"backend/internal/ws"
+	"errors"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -24,15 +25,17 @@ func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Co
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Comment))
-		id := ctx.Query("task_id")
-		if len(id) > 0 {
-			q = q.Where("task_id = ?", id)
+		taskID, err := uuid.Parse(ctx.Query("task_id"))
+		if err != nil {
+			return err
+		}
+		if !models.HasTaskAccess(c.DB, taskID, uid) {
+			return errors.New("Нет доступа")
 		}
 
 		var items []models.Comment
-		q = q.Preload("CreatedBy")
-
-		if err := q.Find(&items).Error; err != nil {
+		if err := q.Preload("CreatedBy").Where("task_id = ?", taskID).
+			Order("created_at ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -46,6 +49,9 @@ func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Co
 		item := new(models.Comment)
 		if err := ctx.ShouldBindJSON(item); err != nil {
 			return err
+		}
+		if !models.HasTaskAccess(c.DB, item.TaskID, uid) {
+			return errors.New("Нет доступа")
 		}
 
 		item.CreatedByID = &uid

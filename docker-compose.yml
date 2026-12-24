@@ -39,7 +39,10 @@ services:
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?sslmode=disable
       - MINIO_ROOT_USER=${MINIO_ROOT_USER}
       - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+      - MINIO_ROOT_SECURE=${MINIO_ROOT_SECURE}
+      - MINIO_ROOT_ALLOWED=${MINIO_ROOT_ALLOWED}
       - S3_BUCKET=${S3_BUCKET}
+      - S3_ENDPOINT=${S3_ENDPOINT}
     volumes:
       - ./backend:/app
       - go-mod-cache:/go/pkg/mod

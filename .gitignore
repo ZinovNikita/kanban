@@ -1,7 +1,6 @@
 # Go
 /bin/
 /pkg/
-go.sum
 *.test
 
 # Node.js / Vite / Nuxt

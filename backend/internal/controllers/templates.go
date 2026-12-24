@@ -55,20 +55,28 @@ func NewTemplateController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *T
 	}))
 
 	rgroup.POST("/:id/view", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		item := new(models.Template)
-		if err := ctx.ShouldBindJSON(item); err != nil {
+		tmpID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
 			return err
 		}
 
-		err := c.DB.Transaction(func(tx *gorm.DB) error {
+		var tmp models.Template
+		if err := c.DB.First(&tmp, "created_by_id = ? AND id = ?", uid, tmpID).Error; err != nil {
+			return errors.New("запись не найдена")
+		}
+
+		err = c.DB.Transaction(func(tx *gorm.DB) error {
 			view := new(models.View)
-			view.Name = item.Name
+			view.Name = tmp.Name
 			view.CreatedByID = &uid
 			if err := c.DB.Create(view).Error; err != nil {
 				return err
 			}
-			c.AuditWrite(view.ID, uid, view.ModelName(), "Создание по шаблону "+item.Name)
-			for _, g := range item.Groups {
+			err := c.AuditWrite(view.ID, uid, view.ModelName(), "Создание по шаблону "+tmp.Name)
+			if err != nil {
+				return err
+			}
+			for _, g := range tmp.Groups {
 				group := new(models.Group)
 				group.CreatedByID = &uid
 				group.ViewID = view.ID
@@ -76,7 +84,10 @@ func NewTemplateController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *T
 				if err := c.DB.Create(group).Error; err != nil {
 					return err
 				}
-				c.AuditWrite(group.ID, uid, group.ModelName(), "Создание по шаблону "+item.Name)
+				err := c.AuditWrite(group.ID, uid, group.ModelName(), "Создание по шаблону "+tmp.Name)
+				if err != nil {
+					return err
+				}
 			}
 			ctx.JSON(http.StatusCreated, view)
 			return nil

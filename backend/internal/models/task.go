@@ -3,7 +3,7 @@ package models
 import (
 	"database/sql/driver"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,7 +25,7 @@ func (t *Tags) Scan(v any) error {
 	case string:
 		b = []byte(val)
 	default:
-		return fmt.Errorf("неподдерживаемый тип для Tags: %T", v)
+		return errors.New("неподдерживаемый тип для Tags")
 	}
 	return json.Unmarshal(b, t)
 }
@@ -50,7 +50,7 @@ func (c *ChecklistItems) Scan(v any) error {
 	case string:
 		b = []byte(val)
 	default:
-		return fmt.Errorf("неподдерживаемый тип для ChecklistItems: %T", v)
+		return errors.New("неподдерживаемый тип для ChecklistItems")
 	}
 	return json.Unmarshal(b, c)
 }
@@ -94,7 +94,7 @@ func ReindexGroup(db *gorm.DB, groupID uuid.UUID) error {
 	return nil
 }
 
-func AccessibleTo(userID uuid.UUID) func(db *gorm.DB) *gorm.DB {
+func AccessibleTasks(userID uuid.UUID) func(db *gorm.DB) *gorm.DB {
 	return func(db *gorm.DB) *gorm.DB {
 		return db.Joins(`JOIN groups g ON g.id = tasks.group_id
 			JOIN views v ON v.id = g.view_id`).
@@ -108,7 +108,7 @@ func AccessibleTo(userID uuid.UUID) func(db *gorm.DB) *gorm.DB {
 func HasTaskAccess(db *gorm.DB, taskID, userID uuid.UUID) bool {
 	var count int64
 	err := db.Model(&Task{}).
-		Scopes(AccessibleTo(userID)).
+		Scopes(AccessibleTasks(userID)).
 		Where("tasks.id = ?", taskID).
 		Count(&count).Error
 	return err == nil && count > 0

@@ -38,13 +38,14 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Group))
-		view_id := ctx.Query("view_id")
-		if len(view_id) > 0 {
-			q = q.Where("view_id = ?", view_id)
+		viewID, err := uuid.Parse(ctx.Query("view_id"))
+		if err != nil {
+			return err
 		}
 
 		var items []models.Group
-		if err := q.Find(&items).Error; err != nil {
+		if err := q.Scopes(models.AccessibleGroups(uid)).Where("view_id = ?", viewID).
+			Order("created_at ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -55,8 +56,13 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 	}))
 
 	rgroup.GET("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		groupID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.Group
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "id = ?", groupID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 		ctx.JSON(http.StatusOK, item)
@@ -90,8 +96,13 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 	}))
 
 	rgroup.PUT("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		groupID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.Group
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "id = ?", groupID).Error; err != nil {
 			return err
 		}
 
@@ -116,8 +127,13 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		groupID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.Group
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "id = ?", groupID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 

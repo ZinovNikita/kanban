@@ -26,21 +26,26 @@ func NewAuditController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Audi
 	rgroup.GET("/:model_name/:entity_id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Audit))
 		var items []models.Audit
-		tableName := ctx.Param("model_name")
-		if len(tableName) > 0 {
-			q = q.Where("model_name = ?", tableName)
-		} else {
+		modelName := ctx.Param("model_name")
+		if len(modelName) == 0 {
 			return errors.New("Не найдено")
 		}
-		entityID := ctx.Param("entity_id")
-		if len(entityID) > 0 {
-			q = q.Where("entity_id = ?", entityID)
+		entityID, err := uuid.Parse(ctx.Param("entity_id"))
+		if err != nil {
 		} else {
 			return errors.New("Не найдено")
 		}
 
-		q = q.Preload("CreatedBy")
-		if err := q.Find(&items).Error; err != nil {
+		switch modelName {
+		case "Task":
+			if !models.HasTaskAccess(c.DB, entityID, uid) {
+				return errors.New("Нет доступа")
+			}
+		// Можно добавить файлы например в Комментарии или другие сущности
+		default:
+			return errors.New("модель " + modelName + " не поддерживает вложения")
+		}
+		if err := q.Preload("CreatedBy").Where("model_name = ? AND entity_id = ?", modelName, entityID).Find(&items).Error; err != nil {
 			return err
 		}
 
