@@ -43,7 +43,7 @@ export const useAuthStore = defineStore('auth', () => {
       body: JSON.stringify({ name, email, password }),
     })
     // после регистрации сразу логинимся — удобнее, чем заставлять вводить ещё раз
-    await login(name, password)
+    await login(email, password)
   }
 
   async function logout() {

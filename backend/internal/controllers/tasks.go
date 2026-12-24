@@ -34,7 +34,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		if err := q.Scopes(models.AccessibleTasks(uid)).
 			Preload("Group").Preload("Group.View").
 			Where("tasks.title ilike '%'||?||'%' OR tasks.description ilike '%'||?||'%'", name, name).
-			Order("tasks.position ASC").Find(&items).Error; err != nil {
+			Limit(20).Order("tasks.position ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -53,10 +53,8 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 
 		var items []models.Task
 		if err := q.Scopes(models.AccessibleTasks(uid)).
-			Preload("Executor").Preload("Group").
-			Where("tasks.group_id = ?", groupID).
-			Limit(20).Order("tasks.position ASC").
-			Find(&items).Error; err != nil {
+			Preload("Executor").Preload("Group").Where("tasks.group_id = ?", groupID).
+			Order("tasks.position ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -180,10 +178,10 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 
 			switch {
 			case req.PrevID != nil && req.NextID != nil:
-				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
+				if err := tx.Select("position").Where("group_id = ? AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
 					return err
 				}
-				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
+				if err := tx.Select("position").Where("group_id = ? AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
 					return err
 				}
 				pos = (prev.Position + next.Position) / 2
@@ -191,21 +189,21 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 					if err := models.ReindexGroup(tx, req.GroupID); err != nil {
 						return err
 					}
-					if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
+					if err := tx.Select("position").Where("group_id = ? AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
 						return err
 					}
-					if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
+					if err := tx.Select("position").Where("group_id = ? AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
 						return err
 					}
 					pos = (prev.Position + next.Position) / 2
 				}
 			case req.PrevID != nil:
-				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
+				if err := tx.Select("position").Where("group_id = ? AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
 					return err
 				}
 				pos = prev.Position + 1000
 			case req.NextID != nil:
-				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
+				if err := tx.Select("position").Where("group_id = ? AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
 					return err
 				}
 				pos = next.Position - 1000

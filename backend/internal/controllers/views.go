@@ -147,22 +147,25 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 					if err := db.Model(new(models.Task)).Where("id = ?", t.ID).Update("group_id", models.InboxGroupID).Error; err != nil {
 						return err
 					}
-					if err := c.AuditWrite(t.ID, uid, t.ModelName(), "Перенос в Мусорку"); err != nil {
+					if err := c.AuditWriteOn(db, t.ID, uid, t.ModelName(), "Перенос в Мусорку"); err != nil {
 						return err
 					}
 				}
 				if err := db.Delete(new(models.Group), "id = ?", g.ID).Error; err != nil {
 					return err
 				}
-				if err := c.AuditWrite(g.ID, uid, g.ModelName(), "Удаление"); err != nil {
+				if err := c.AuditWriteOn(db, g.ID, uid, g.ModelName(), "Удаление"); err != nil {
 					return err
 				}
 			}
 			if err := db.Delete(new(models.View), "id = ?", item.ID).Error; err != nil {
 				return err
 			}
+			if err := c.AuditWriteOn(db, item.ID, uid, item.ModelName(), "Удаление"); err != nil {
+				return err
+			}
 			ctx.JSON(http.StatusOK, gin.H{"deleted": true})
-			return c.AuditWrite(item.ID, uid, item.ModelName(), "Удаление")
+			return nil
 		})
 	}))
 

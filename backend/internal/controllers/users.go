@@ -65,8 +65,6 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 			return errors.New("Не верный запрос")
 		}
 
-		q = q
-
 		var items []models.User
 		if err := q.Where("name ilike '%'||?||'%' OR email ilike '%'||?||'%'", name, name).
 			Limit(20).Order("name ASC").Find(&items).Error; err != nil {

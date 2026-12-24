@@ -91,9 +91,11 @@ function openTask(task: Task) {
   showOpen.value = true
 }
 
-async function moveTask({data, oldIndex, newIndex, to}: any) {
+async function moveTask({data, oldIndex, newIndex, to}: any, type: string) {
   try {
     const toGroupId = to.dataset.groupId
+    if (props.group.id !== toGroupId)
+      return
     if (data.group_id !== toGroupId || oldIndex !== newIndex) {
       let prev_id, next_id
       const tnext = tasks.value[newIndex + 1], tprev = tasks.value[newIndex - 1]
@@ -153,7 +155,7 @@ defineExpose({
 
     <UScrollArea orientation="vertical" :ui="{root: 'w-full h-full', viewport: 'h-full'}">
       <VueDraggable v-model="tasks" group="tasks" ghost-class="opacity-30" class="h-full"
-        :animation="150" @end="moveTask" :data-group-id="group.id">
+        :animation="150" @end="moveTask($event, 'end')" @add="moveTask($event, 'add')" :data-group-id="group.id">
         <UCard v-for="task in tasksFiltred" :key="task.id" variant="subtle"
           :ui="{root: 'cursor-pointer my-2', body: 'sm:px-2 sm:p-2 p-2'}"
           @click="openTask(task)">
