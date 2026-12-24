@@ -138,6 +138,9 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 			if err := db.Where("view_id = ?", item.ID).Find(&groups).Error; err != nil {
 				return err
 			}
+			if err := db.Where("view_id = ?", item.ID).Delete(&models.Access{}).Error; err != nil {
+				return err
+			}
 			for _, g := range groups {
 				var tasks []models.Task
 				if err := db.Where("group_id = ?", g.ID).Find(&tasks).Error; err != nil {

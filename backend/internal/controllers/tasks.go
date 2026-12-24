@@ -167,7 +167,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 				return err
 			}
 
-			if item.Group.ViewID != newGroup.ViewID {
+			if item.Group.ViewID != models.InboxViewID && item.Group.ViewID != newGroup.ViewID {
 				return errors.New("Запрещен перенос в другую доску")
 			}
 		}
