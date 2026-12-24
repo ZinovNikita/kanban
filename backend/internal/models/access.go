@@ -16,17 +16,19 @@ type Access struct {
 	User *User `gorm:"foreignKey:UserID;references:ID" json:"user,omitempty"`
 }
 
-func GetViewUsers(db *gorm.DB, viewID uuid.UUID) (error, []uuid.UUID) {
+func GetViewUsers(db *gorm.DB, viewID uuid.UUID) ([]uuid.UUID, error) {
 	var ids []uuid.UUID
 	if err := db.Model(new(Access)).
 		Where("view_id = ?", viewID).
 		Pluck("user_id", &ids).Error; err != nil {
-		return err, nil
+		return nil, err
 	}
 	var item View
 	if err := db.First(&item, "id = ?", viewID).Error; err != nil {
-		return err, nil
+		return nil, err
 	}
-	ids = append(ids, *item.CreatedByID)
-	return nil, ids
+	if item.CreatedByID != nil {
+		ids = append(ids, *item.CreatedByID)
+	}
+	return ids, nil
 }

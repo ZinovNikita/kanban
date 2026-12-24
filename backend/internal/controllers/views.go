@@ -36,14 +36,14 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 	})
 
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		q := c.DB.Model(new(models.View)).Where("created_by_id = ?", uid.String())
+		q := c.DB.Model(new(models.View))
 		name := ctx.Query("name")
 		if len(name) > 0 {
 			q = q.Where("name ilike '%'||?||'%'", name)
 		}
 
 		var items []models.View
-		if err := q.Scopes(models.AccessibleViews(uid)).
+		if err := q.Scopes(models.AccessibleViews(uid)).Where("views.created_by_id = ?", uid).
 			Order("views.created_at ASC").Find(&items).Error; err != nil {
 			return err
 		}
@@ -92,8 +92,9 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 		}
 
 		var item models.View
-		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "views.id = ?", viewID).Error; err != nil {
-			return err
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).
+			First(&item, "views.created_by_id = ? AND views.id = ?", uid, viewID).Error; err != nil {
+			return errors.New("запись не найдена")
 		}
 
 		if item.ID == models.InboxViewID {
@@ -123,15 +124,14 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 		}
 
 		var item models.View
-		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "views.id = ?", viewID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).
+			First(&item, "views.created_by_id = ? AND views.id = ?", uid, viewID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 
 		if item.ID == models.InboxViewID {
 			return errors.New("Мусорку удалить нельзя")
 		}
-
-		item.UpdatedByID = &uid
 
 		return c.DB.Transaction(func(db *gorm.DB) error {
 			var groups []models.Group

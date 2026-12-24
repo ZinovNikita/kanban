@@ -33,7 +33,7 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 			os.Getenv("MINIO_ROOT_PASSWORD"),
 			"",
 		),
-		Secure: os.Getenv("MINIO_ROOT_SECURE") == "Yes",
+		Secure: os.Getenv("S3_SECURE") == "Yes",
 	})
 
 	if err != nil {
@@ -43,9 +43,12 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 	bucket := os.Getenv("S3_BUCKET")
 	ctx := context.Background()
 
-	exists, _ := minioClient.BucketExists(ctx, bucket)
-	if !exists {
-		minioClient.MakeBucket(ctx, bucket, minio.MakeBucketOptions{})
+	exists, err := minioClient.BucketExists(ctx, bucket)
+	if err != nil || !exists {
+		err = minioClient.MakeBucket(ctx, bucket, minio.MakeBucketOptions{})
+		if err != nil {
+			panic(err.Error())
+		}
 	}
 
 	c := &AttachmentController{

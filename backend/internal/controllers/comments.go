@@ -66,7 +66,15 @@ func NewCommentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Co
 
 		ctx.JSON(http.StatusCreated, item)
 
-		c.Hub.SendTo(uid, "comment_created", item, *item.Task.CreatedByID, *item.Task.ExecutorID)
+		to := []uuid.UUID{}
+		if item.Task.CreatedByID != nil {
+			to = append(to, *item.Task.CreatedByID)
+		}
+		if item.Task.ExecutorID != nil {
+			to = append(to, *item.Task.ExecutorID)
+		}
+		c.Hub.SendTo(uid, "comment_created", item, to...)
+
 		return nil
 	}))
 

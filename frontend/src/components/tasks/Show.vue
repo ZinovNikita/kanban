@@ -85,9 +85,12 @@ async function editTask() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        ...task.value,
-        executor_id: executorItem.value?.value,
+        title: task.value.title,
+        description: task.value.description,
+        executor_id: executorItem.value?.value ?? null,
         deadline: deadline.value ? new Date(deadline.value).toISOString() : null,
+        tags: task.value.tags,
+        checklist: task.value.checklist,
       }),
     })
     emit('task-changed', task.value)

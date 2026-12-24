@@ -65,10 +65,11 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 			return errors.New("Не верный запрос")
 		}
 
-		q = q.Where("name ilike '%'||?||'%' OR email ilike '%'||?||'%'", name, name)
+		q = q
 
 		var items []models.User
-		if err := q.Find(&items).Error; err != nil {
+		if err := q.Where("name ilike '%'||?||'%' OR email ilike '%'||?||'%'", name, name).
+			Limit(20).Order("name ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -109,7 +110,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 
 		ctx.JSON(http.StatusCreated, gin.H{"user": user})
 
-		err = c.AuditWrite(user.ID, user.ID, user.ModelName(), "Регистрация")
+		c.AuditWrite(user.ID, user.ID, user.ModelName(), "Регистрация")
 	})
 
 	rgroup.POST("/login", func(ctx *gin.Context) {
@@ -143,7 +144,7 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 			ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
-		err = c.AuditWrite(user.ID, user.ID, user.ModelName(), "Вход")
+		c.AuditWrite(user.ID, user.ID, user.ModelName(), "Вход")
 
 		ctx.SetCookie(auth.SessionCookieName, session.ID.String(), int(SessionTTL.Seconds()), "/", "", false, true)
 
@@ -153,11 +154,10 @@ func NewUserController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *UserC
 	rgroup.POST("/logout", func(ctx *gin.Context) {
 		raw, _ := ctx.Cookie(auth.SessionCookieName)
 		if raw != "" {
-			id, err := uuid.Parse(raw)
-			if err == nil {
+			if id, err := uuid.Parse(raw); err == nil {
 				c.DB.Delete(&models.Session{}, "id = ?", id)
+				c.AuditWrite(id, id, "User", "Выход")
 			}
-			err = c.AuditWrite(id, id, "User", "Выход")
 		}
 
 		ctx.SetCookie(auth.SessionCookieName, "", -1, "/", "", false, true)

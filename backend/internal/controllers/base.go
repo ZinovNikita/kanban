@@ -51,15 +51,18 @@ func (b *BaseController[T]) Seed(fn ControllerSeed[T]) {
 	}
 }
 
-func (b *BaseController[T]) AuditWrite(eid, uid uuid.UUID, mname, act string) error {
+func (b *BaseController[T]) AuditWriteOn(db *gorm.DB, eid, uid uuid.UUID, mname, act string) error {
 	audit := new(models.Audit)
 	audit.Action = act
 	audit.EntityID = eid
 	audit.ModelName = mname
 	audit.CreatedByID = &uid
 
-	if err := b.DB.Create(audit).Error; err != nil {
+	if err := db.Create(audit).Error; err != nil {
 		return err
 	}
 	return nil
+}
+func (c *BaseController[T]) AuditWrite(entityID, userID uuid.UUID, entity, action string) error {
+	return c.AuditWriteOn(c.DB, entityID, userID, entity, action)
 }

@@ -76,7 +76,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var view models.View
-		if err := db.First(&view, "id = ?", item.ViewID).Error; err != nil {
+		if err := c.DB.First(&view, "id = ?", item.ViewID).Error; err != nil {
 			return errors.New("доска не найдена")
 		}
 
@@ -102,8 +102,11 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var item models.Group
-		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "groups.id = ?", groupID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).Preload("View").First(&item, "groups.id = ?", groupID).Error; err != nil {
 			return err
+		}
+		if item.View.CreatedByID == nil || *item.View.CreatedByID != uid {
+			return errors.New("нет доступа к этой доске")
 		}
 
 		if item.ID == models.InboxGroupID {
@@ -133,15 +136,16 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var item models.Group
-		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "groups.id = ?", groupID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).Preload("View").First(&item, "groups.id = ?", groupID).Error; err != nil {
 			return errors.New("запись не найдена")
+		}
+		if item.View.CreatedByID == nil || *item.View.CreatedByID != uid {
+			return errors.New("нет доступа к этой доске")
 		}
 
 		if item.ID == models.InboxGroupID {
 			return errors.New("Мусорку удалить нельзя")
 		}
-
-		item.UpdatedByID = &uid
 
 		result := c.DB.Delete(new(models.Group), "id = ?", ctx.Param("id"))
 		if result.Error != nil {

@@ -4,6 +4,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -20,7 +21,10 @@ const (
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
-		allowed := []string{os.Getenv("WS_ALLOWED_ORIGIN")}
+		allowed := strings.Split(os.Getenv("WS_ALLOWED_ORIGIN"), ",")
+		if len(allowed) == 0 || allowed[0] == "" {
+			return false
+		}
 		for _, o := range allowed {
 			if r.Header.Get("Origin") == o {
 				return true
@@ -48,7 +52,7 @@ func (h *Hub) HandleConnect(ctx *gin.Context, db *gorm.DB) {
 	defer h.remove(s)
 
 	// клиент обязан отвечать на ping; не ответил — соединение мёртвое
-	conn.SetReadDeadline(time.Now().Add(pongTimeout))
+	conn.SetReadDeadline(time.Now().Add(pongTimeout + pingInterval))
 	conn.SetPongHandler(func(string) error {
 		return conn.SetReadDeadline(time.Now().Add(pongTimeout))
 	})
@@ -77,6 +81,5 @@ func (h *Hub) HandleConnect(ctx *gin.Context, db *gorm.DB) {
 		if _, _, err := conn.ReadMessage(); err != nil {
 			return
 		}
-		conn.SetReadDeadline(time.Now().Add(pongTimeout))
 	}
 }

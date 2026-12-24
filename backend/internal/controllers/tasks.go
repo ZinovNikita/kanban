@@ -54,7 +54,8 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		var items []models.Task
 		if err := q.Scopes(models.AccessibleTasks(uid)).
 			Preload("Executor").Preload("Group").
-			Where("tasks.group_id = ?", groupID).Order("tasks.position ASC").
+			Where("tasks.group_id = ?", groupID).
+			Limit(20).Order("tasks.position ASC").
 			Find(&items).Error; err != nil {
 			return err
 		}
@@ -86,10 +87,17 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 			return err
 		}
 
+		group := new(models.Group)
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).
+			First(&group, "groups.id = ?", item.GroupID).Error; err != nil {
+			return err
+		}
+
 		var maxPos *float64
 		pos := 1000.0
-		if err := c.DB.Model(new(models.Task)).Select("MAX(position)").
-			Where("group_id = ?", item.GroupID).Scan(&maxPos).Error; err == nil {
+		err := c.DB.Model(new(models.Task)).Select("MAX(position)").
+			Where("group_id = ?", item.GroupID).Scan(&maxPos).Error
+		if err == nil && maxPos != nil {
 			pos = *maxPos + 1000
 		}
 
@@ -123,7 +131,8 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 
 		item.UpdatedByID = &uid
 
-		if err := c.DB.Model(&item).Updates(patch).Error; err != nil {
+		if err := c.DB.Model(&item).Select("title", "description", "executor_id", "deadline", "tags", "checklist").
+			Updates(patch).Error; err != nil {
 			return err
 		}
 
@@ -148,8 +157,21 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 			return err
 		}
 
-		if err := c.DB.Scopes(models.AccessibleTasks(uid)).Preload("Group").Where("tasks.id = ?", taskID).First(&item).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleTasks(uid)).
+			Preload("Group").First(&item, "tasks.id = ?", taskID).Error; err != nil {
 			return err
+		}
+
+		if req.GroupID != models.InboxGroupID {
+			var newGroup models.Group
+			if err := c.DB.Scopes(models.AccessibleGroups(uid)).
+				First(&newGroup, "groups.id = ?", req.GroupID).Error; err != nil {
+				return err
+			}
+
+			if item.Group.ViewID != newGroup.ViewID {
+				return errors.New("Запрещен перенос в другую доску")
+			}
 		}
 
 		err = c.DB.Transaction(func(tx *gorm.DB) error {
@@ -158,10 +180,10 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 
 			switch {
 			case req.PrevID != nil && req.NextID != nil:
-				if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
+				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
 					return err
 				}
-				if err := tx.Select("position").Where("id = ?", *req.NextID).First(&next).Error; err != nil {
+				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
 					return err
 				}
 				pos = (prev.Position + next.Position) / 2
@@ -169,21 +191,21 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 					if err := models.ReindexGroup(tx, req.GroupID); err != nil {
 						return err
 					}
-					if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
+					if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
 						return err
 					}
-					if err := tx.Select("position").Where("id = ?", *req.NextID).First(&next).Error; err != nil {
+					if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
 						return err
 					}
 					pos = (prev.Position + next.Position) / 2
 				}
 			case req.PrevID != nil:
-				if err := tx.Select("position").Where("id = ?", *req.PrevID).First(&prev).Error; err != nil {
+				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.PrevID).First(&prev).Error; err != nil {
 					return err
 				}
 				pos = prev.Position + 1000
 			case req.NextID != nil:
-				if err := tx.Select("position").Where("id = ?", *req.NextID).First(&next).Error; err != nil {
+				if err := tx.Select("position").Where("group_id AND id = ?", req.GroupID, *req.NextID).First(&next).Error; err != nil {
 					return err
 				}
 				pos = next.Position - 1000
@@ -204,7 +226,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 			return err
 		}
 
-		err, viewUsers := models.GetViewUsers(db, newItem.Group.ViewID)
+		viewUsers, err := models.GetViewUsers(c.DB, newItem.Group.ViewID)
 
 		if err != nil {
 			return err
@@ -228,8 +250,6 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "tasks.id = ?", ctx.Param("id")).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
-
-		item.UpdatedByID = &uid
 
 		result := c.DB.Delete(new(models.Task), "id = ?", ctx.Param("id"))
 		if result.Error != nil {

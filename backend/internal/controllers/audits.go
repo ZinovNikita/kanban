@@ -40,9 +40,20 @@ func NewAuditController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Audi
 			if !models.HasTaskAccess(c.DB, entityID, uid) {
 				return errors.New("Нет доступа")
 			}
-		// Можно добавить файлы например в Комментарии или другие сущности
-		default:
-			return errors.New("модель " + modelName + " не поддерживает вложения")
+		case "View":
+			var view models.View
+			if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&view, "views.id = ?", entityID).Error; err != nil {
+				return errors.New("Нет доступа")
+			}
+		case "Group":
+			var group models.Group
+			if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&group, "groups.id = ?", entityID).Error; err != nil {
+				return errors.New("Нет доступа")
+			}
+		case "User":
+			if uid != entityID {
+				return errors.New("Нет доступа")
+			}
 		}
 		if err := q.Preload("CreatedBy").Where("model_name = ? AND entity_id = ?", modelName, entityID).Find(&items).Error; err != nil {
 			return err

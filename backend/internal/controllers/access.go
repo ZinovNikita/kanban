@@ -5,6 +5,7 @@ import (
 	"backend/internal/ws"
 	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -33,9 +34,18 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Acc
 			return errV
 		}
 		if errV == nil {
+			viewUsers, err := models.GetViewUsers(c.DB, viewID)
+			if err != nil {
+				return err
+			} else if !slices.Contains(viewUsers, uid) {
+				return errors.New("Нет доступа")
+			}
 			q = q.Where("view_id = ?", viewID).Preload("User")
 		}
 		if errU == nil {
+			if userID != uid {
+				return errors.New("Нет доступа")
+			}
 			q = q.Where("user_id = ?", userID).Preload("View")
 		}
 
@@ -49,15 +59,6 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Acc
 		return nil
 	}))
 
-	rgroup.GET("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		var item models.Access
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
-			return errors.New("запись не найдена")
-		}
-		ctx.JSON(http.StatusOK, item)
-		return nil
-	}))
-
 	rgroup.POST("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		item := new(models.Access)
 		if err := ctx.ShouldBindJSON(item); err != nil {
@@ -68,8 +69,15 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Acc
 		if err := c.DB.First(&view, "id = ?", item.ViewID).Error; err != nil {
 			return err
 		}
-		if view.CreatedByID == (*uuid.UUID)(item.UserID[:]) {
-			return errors.New("Владелец не может быть участником")
+		if view.CreatedByID != nil {
+			if *view.CreatedByID != uid {
+				return errors.New("нет доступа к этой доске")
+			}
+			if *view.CreatedByID == item.UserID {
+				return errors.New("Владелец не может быть участником")
+			}
+		} else {
+			return errors.New("нет доступа к этой доске")
 		}
 
 		item.CreatedByID = &uid
@@ -83,14 +91,21 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Acc
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
+		accessID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
+		}
+
 		var item models.Access
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Preload("View").First(&item, "id = ?", accessID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 
-		item.UpdatedByID = &uid
+		if item.View.CreatedByID != nil && *item.View.CreatedByID != uid {
+			return errors.New("Нет доступа")
+		}
 
-		result := c.DB.Delete(new(models.Access), "id = ?", ctx.Param("id"))
+		result := c.DB.Delete(new(models.Access), "id = ?", accessID)
 		if result.Error != nil {
 			return result.Error
 		}

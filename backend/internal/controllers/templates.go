@@ -65,15 +65,14 @@ func NewTemplateController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *T
 			return errors.New("запись не найдена")
 		}
 
+		view := new(models.View)
 		err = c.DB.Transaction(func(tx *gorm.DB) error {
-			view := new(models.View)
 			view.Name = tmp.Name
 			view.CreatedByID = &uid
-			if err := c.DB.Create(view).Error; err != nil {
+			if err := tx.Create(view).Error; err != nil {
 				return err
 			}
-			err := c.AuditWrite(view.ID, uid, view.ModelName(), "Создание по шаблону "+tmp.Name)
-			if err != nil {
+			if err := c.AuditWriteOn(tx, view.ID, uid, view.ModelName(), "Создание по шаблону "+tmp.Name); err != nil {
 				return err
 			}
 			for _, g := range tmp.Groups {
@@ -81,36 +80,32 @@ func NewTemplateController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *T
 				group.CreatedByID = &uid
 				group.ViewID = view.ID
 				group.Name = g
-				if err := c.DB.Create(group).Error; err != nil {
+				if err := tx.Create(group).Error; err != nil {
 					return err
 				}
-				err := c.AuditWrite(group.ID, uid, group.ModelName(), "Создание по шаблону "+tmp.Name)
-				if err != nil {
+				if err := c.AuditWriteOn(tx, group.ID, uid, group.ModelName(), "Создание по шаблону "+tmp.Name); err != nil {
 					return err
 				}
 			}
-			ctx.JSON(http.StatusCreated, view)
 			return nil
 		})
 
 		if err != nil {
 			return err
 		}
+		ctx.JSON(http.StatusCreated, view)
 
 		return nil
 	}))
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
-		var item models.Template
-		if err := c.DB.First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
-			return errors.New("запись не найдена")
+		tmpID, err := uuid.Parse(ctx.Param("id"))
+		if err != nil {
+			return err
 		}
 
-		item.UpdatedByID = &uid
-
-		result := c.DB.Delete(new(models.Template), "id = ?", ctx.Param("id"))
-		if result.Error != nil {
-			return result.Error
+		if err := c.DB.Delete(new(models.Template), "created_by_id = ? AND id = ?", uid, tmpID).Error; err != nil {
+			return err
 		}
 
 		ctx.JSON(http.StatusOK, gin.H{"deleted": true})
