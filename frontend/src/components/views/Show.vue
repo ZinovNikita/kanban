@@ -49,6 +49,11 @@ const pageButtons = computed<ButtonProps[]>(() => {
   const buttons: ButtonProps[] = []
   if(auth.inbox_view_id != viewId.value) {
     buttons.push({
+      label: 'Шаблон из доски',
+      icon: 'i-lucide-layout-template',
+      onClick: createTemplate,
+    })
+    buttons.push({
       label: 'Участники',
       icon: 'i-lucide-users',
       onClick: () => { usersOpen.value = true },
@@ -135,7 +140,7 @@ async function load() {
     groups.value = []
     if (viewId.value !== auth.inbox_view_id) {
       const resp = await api<{ items: Group[]; meta: unknown }>(
-        `/groups?view_id=${viewId.value}&sort=position&order=ASC`,
+        `/groups?view_id=${viewId.value}`,
       )
       groups.value = resp.items
     }
@@ -180,6 +185,27 @@ async function deleteView() {
     await api(`/views/${viewId.value}`, { method: 'DELETE' })
     deleteOpen.value = false
     router.push({ path: '/' })
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  } finally {
+    saving.value = false
+  }
+}
+async function createTemplate() {
+  saving.value = true
+  try {
+    await api('/templates', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        name: view.value?.name,
+        groups: groups.value.map(g => g.name)
+      }),
+    })
+    toast.add({ title: 'Шаблон сохранен' })
   } catch (e) {
     toast.add({
       title: 'Ошибка',

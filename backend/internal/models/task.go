@@ -4,7 +4,6 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -54,28 +53,6 @@ func (c *ChecklistItems) Scan(v any) error {
 		return fmt.Errorf("неподдерживаемый тип для ChecklistItems: %T", v)
 	}
 	return json.Unmarshal(b, c)
-}
-
-// ValidateChecklist — вызывай в handler'е перед сохранением
-func ValidateChecklist(c ChecklistItems) error {
-	if len(c) > 100 {
-		return fmt.Errorf("слишком много пунктов: %d", len(c))
-	}
-	seen := make(map[string]struct{}, len(c))
-	for i, item := range c {
-		text := strings.TrimSpace(item.Text)
-		if text == "" {
-			return fmt.Errorf("пункт %d: текст не может быть пустым", i)
-		}
-		if len(text) > 255 {
-			return fmt.Errorf("пункт %d: текст длиннее 255 символов", i)
-		}
-		if _, dup := seen[text]; dup {
-			return fmt.Errorf("пункт %d: дубликат %q", i, text)
-		}
-		seen[text] = struct{}{}
-	}
-	return nil
 }
 
 // Карточка/Задача

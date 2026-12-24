@@ -14,3 +14,11 @@ interface Access {
   view_id: string
   view: View
 }
+
+interface Template {
+  id: string
+  created_by_id: string | null
+  created_at: string
+  name: string
+  groups: string[]
+}

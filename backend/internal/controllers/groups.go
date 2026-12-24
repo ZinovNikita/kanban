@@ -78,9 +78,6 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 			return errors.New("нет доступа к этой доске")
 		}
 
-		var maxPos int
-		db.Model(&models.View{}).Where("view_id = ?", item.ViewID).Select("COALESCE(MAX(position), -1)").Scan(&maxPos)
-		item.Position = maxPos + 1
 		item.CreatedByID = &uid
 
 		if err := c.DB.Create(item).Error; err != nil {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import type { ButtonProps, CardProps } from '@nuxt/ui'
+import type { ButtonProps, CardProps, DropdownMenuItem } from '@nuxt/ui'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/api/client'
 import Page from '@/components/app/Page.vue'
@@ -14,6 +14,7 @@ const loading = ref(false)
 const items = ref<CardProps[]>([])
 const itemsMember = ref<CardProps[]>([])
 const inbox = ref<CardProps[]>([])
+const templates = ref<DropdownMenuItem[]>([])
 
 const isCreateOpen = ref(false)
 const newName = ref('')
@@ -78,6 +79,16 @@ async function load() {
     itemsMember.value = toCards(ra.items.map(({view}) => view), 'i-lucide-user-round-plus')
     const ri = await api<View>(`/views/${auth.inbox_view_id}`)
     inbox.value = toCards([ri], 'i-lucide-inbox')
+    const tmp = await api<{items: Template[]}>(`/templates`)
+    templates.value = tmp.items.map((t: Template) => {
+      return {
+        label: t.name,
+        icon: 'i-lucide-app-window-plus',
+        onSelect: () => {
+          createByTemplate(t)
+        }
+      } as DropdownMenuItem
+    })
   } catch (e) {
     toast.add({
       title: 'Ошибка',
@@ -109,10 +120,43 @@ async function create() {
     creating.value = false
   }
 }
+
+async function createByTemplate(t: Template) {
+  creating.value = true
+  try {
+    const view = await api<View>(`/templates/${t.id}/view`, {
+      method: 'POST',
+      body: JSON.stringify({
+        name: t.name,
+        groups: t.groups
+      }),
+    })
+    openView(view)
+  } catch (e) {
+    toast.add({
+      title: 'Ошибка',
+      description: (e as Error).message
+    })
+  } finally {
+    creating.value = false
+  }
+}
 </script>
 
 <template>
   <Page title="Доски" :links="pageButtons">
+    <template #custom-links>
+      <UDropdownMenu v-if="templates && templates.length > 0"
+        :items="templates"
+        :content="{
+          align: 'start',
+          side: 'bottom',
+          sideOffset: 8
+        }"
+      >
+        <UButton label="Создать по шаблону" icon="i-lucide-menu" color="neutral" variant="outline" />
+      </UDropdownMenu>
+    </template>
     <h2 class="text-xl mb-2 font-bold">Я Владелец</h2>
     <UPageGrid>
       <UPageCard v-for="(card, index) in items" :key="'owner-'+index" v-bind="card" />

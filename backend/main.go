@@ -22,6 +22,7 @@ func main() {
 		&models.Task{},
 		&models.Comment{},
 		&models.Attachment{},
+		&models.Template{},
 	)
 	db.Exec(`CREATE INDEX IF NOT EXISTS idx_tasks_tags ON tasks USING GIN ((select jsonb_array_elements_text(tags)))`)
 
@@ -45,6 +46,7 @@ func main() {
 	controllers.NewAccessController(api.Group("/access"), db, hub)
 	controllers.NewCommentController(api.Group("/comments"), db, hub)
 	controllers.NewAttachmentController(api.Group("/attachments"), db, hub)
+	controllers.NewTemplateController(api.Group("/templates"), db, hub)
 
 	port := os.Getenv("PORT")
 	r.Run(":" + port)
