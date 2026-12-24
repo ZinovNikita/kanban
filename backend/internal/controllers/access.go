@@ -26,16 +26,19 @@ func NewAccessController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Acc
 	rgroup.GET("", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		q := c.DB.Model(new(models.Access))
 		var items []models.Access
-		viewID := ctx.Query("view_id")
-		if len(viewID) > 0 {
-			q = q.Where("view_id = ?", viewID)
-			q = q.Preload("User")
+
+		viewID, errV := uuid.Parse(ctx.Query("view_id"))
+		userID, errU := uuid.Parse(ctx.Query("user_id"))
+		if errV != nil && errU != nil {
+			return errV
 		}
-		userID := ctx.Query("user_id")
-		if len(userID) > 0 {
-			q = q.Where("user_id = ?", userID)
-			q = q.Preload("View")
+		if errV == nil {
+			q = q.Where("view_id = ?", viewID).Preload("User")
 		}
+		if errU == nil {
+			q = q.Where("user_id = ?", userID).Preload("View")
+		}
+
 		if err := q.Find(&items).Error; err != nil {
 			return err
 		}

@@ -44,7 +44,7 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 
 		var items []models.View
 		if err := q.Scopes(models.AccessibleViews(uid)).
-			Order("created_at ASC").Find(&items).Error; err != nil {
+			Order("views.created_at ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -61,7 +61,7 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 		}
 
 		var item models.View
-		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "id = ?", viewID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "views.id = ?", viewID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 		ctx.JSON(http.StatusOK, item)
@@ -92,7 +92,7 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 		}
 
 		var item models.View
-		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "id = ?", viewID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "views.id = ?", viewID).Error; err != nil {
 			return err
 		}
 
@@ -123,7 +123,7 @@ func NewViewController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *ViewC
 		}
 
 		var item models.View
-		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "id = ?", viewID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleViews(uid)).First(&item, "views.id = ?", viewID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 

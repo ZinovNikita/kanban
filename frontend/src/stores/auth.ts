@@ -34,6 +34,7 @@ export const useAuthStore = defineStore('auth', () => {
       body: JSON.stringify({ login: loginValue, password }),
     })
     user.value = res.user
+    await fetchMe()
   }
 
   async function register(name: string, email: string, password: string) {

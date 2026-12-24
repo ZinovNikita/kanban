@@ -44,7 +44,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var items []models.Group
-		if err := q.Scopes(models.AccessibleGroups(uid)).Where("view_id = ?", viewID).
+		if err := q.Scopes(models.AccessibleGroups(uid)).Where("groups.view_id = ?", viewID).
 			Order("created_at ASC").Find(&items).Error; err != nil {
 			return err
 		}
@@ -62,7 +62,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var item models.Group
-		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "id = ?", groupID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "groups.id = ?", groupID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 		ctx.JSON(http.StatusOK, item)
@@ -102,7 +102,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var item models.Group
-		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "id = ?", groupID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "groups.id = ?", groupID).Error; err != nil {
 			return err
 		}
 
@@ -133,7 +133,7 @@ func NewGroupController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Grou
 		}
 
 		var item models.Group
-		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "id = ?", groupID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleGroups(uid)).First(&item, "groups.id = ?", groupID).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 

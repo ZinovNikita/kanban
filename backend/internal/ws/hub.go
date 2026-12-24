@@ -43,6 +43,12 @@ func (h *Hub) remove(s *connState) {
 	s.conn.Close()
 }
 
+func (s *connState) ping() error {
+	s.wmu.Lock()
+	defer s.wmu.Unlock()
+	return s.conn.WriteMessage(websocket.PingMessage, nil)
+}
+
 func (h *Hub) SendTo(fromUid uuid.UUID, msgType string, payload any, toUids ...uuid.UUID) {
 	to := make([]uuid.UUID, 0, len(toUids))
 	for _, u := range toUids {
@@ -62,17 +68,21 @@ func (h *Hub) SendTo(fromUid uuid.UUID, msgType string, payload any, toUids ...u
 		return
 	}
 	h.mu.Lock()
-	defer h.mu.Unlock()
 
+	var dead []*connState
 	for s := range h.conns {
-		if s.uid == fromUid {
+		if s.uid == fromUid || !slices.Contains(to, s.uid) {
 			continue
 		}
-
-		if slices.Contains(to, s.uid) {
-			if err := s.write(message); err != nil {
-				go h.remove(s)
-			}
+		if err := s.write(message); err != nil {
+			dead = append(dead, s)
 		}
 	}
+
+	h.mu.Unlock()
+
+	for _, s := range dead {
+		h.remove(s)
+	}
+
 }

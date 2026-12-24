@@ -86,7 +86,7 @@ func ReindexGroup(db *gorm.DB, groupID uuid.UUID) error {
 	}
 	for i, id := range ids {
 		if err := db.Model(new(Task)).
-			Where("id = ?", id).
+			Where("tasks.id = ?", id).
 			Update("position", float64(i+1)*1000).Error; err != nil {
 			return err
 		}

@@ -32,7 +32,6 @@ func NewAuditController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *Audi
 		}
 		entityID, err := uuid.Parse(ctx.Param("entity_id"))
 		if err != nil {
-		} else {
 			return errors.New("Не найдено")
 		}
 

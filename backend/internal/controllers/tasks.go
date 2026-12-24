@@ -33,8 +33,8 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		var items []models.Task
 		if err := q.Scopes(models.AccessibleTasks(uid)).
 			Preload("Group").Preload("Group.View").
-			Where("title ilike '%'||?||'%' OR description ilike '%'||?||'%'", name, name).
-			Order("position ASC").Find(&items).Error; err != nil {
+			Where("tasks.title ilike '%'||?||'%' OR tasks.description ilike '%'||?||'%'", name, name).
+			Order("tasks.position ASC").Find(&items).Error; err != nil {
 			return err
 		}
 
@@ -54,7 +54,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		var items []models.Task
 		if err := q.Scopes(models.AccessibleTasks(uid)).
 			Preload("Executor").Preload("Group").
-			Where("group_id = ?", groupID).Order("position ASC").
+			Where("tasks.group_id = ?", groupID).Order("tasks.position ASC").
 			Find(&items).Error; err != nil {
 			return err
 		}
@@ -72,7 +72,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		}
 		var item models.Task
 
-		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "id = ?", taskID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "tasks.id = ?", taskID).Error; err != nil {
 			return err
 		}
 
@@ -112,7 +112,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 		}
 
 		var item models.Task
-		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "id = ?", taskID).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "tasks.id = ?", taskID).Error; err != nil {
 			return err
 		}
 
@@ -148,7 +148,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 			return err
 		}
 
-		if err := c.DB.Scopes(models.AccessibleTasks(uid)).Preload("Group").Where("id = ?", taskID).First(&item).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleTasks(uid)).Preload("Group").Where("tasks.id = ?", taskID).First(&item).Error; err != nil {
 			return err
 		}
 
@@ -225,7 +225,7 @@ func NewTaskController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) *TaskC
 
 	rgroup.DELETE("/:id", c.AddHandler(func(ctx *gin.Context, uid uuid.UUID) error {
 		var item models.Task
-		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "id = ?", ctx.Param("id")).Error; err != nil {
+		if err := c.DB.Scopes(models.AccessibleTasks(uid)).First(&item, "tasks.id = ?", ctx.Param("id")).Error; err != nil {
 			return errors.New("запись не найдена")
 		}
 

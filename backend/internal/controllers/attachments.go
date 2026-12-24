@@ -120,6 +120,13 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 			return err
 		}
 
+		switch modelName {
+		case "Task":
+			if !models.HasTaskAccess(c.DB, entityID, uid) {
+				return errors.New("Нет доступа")
+			}
+		}
+
 		if err := c.DB.Model(attachableModels[modelName]).
 			Where("id = ?", entityID).First(&map[string]any{}).Error; err != nil {
 			return err
@@ -144,6 +151,13 @@ func NewAttachmentController(rgroup *gin.RouterGroup, db *gorm.DB, hub *ws.Hub) 
 		entityID, err := uuid.Parse(ctx.Param("id"))
 		if err != nil {
 			return err
+		}
+
+		switch modelName {
+		case "Task":
+			if !models.HasTaskAccess(c.DB, entityID, uid) {
+				return errors.New("Нет доступа")
+			}
 		}
 
 		if err := c.DB.Model(attachableModels[modelName]).
